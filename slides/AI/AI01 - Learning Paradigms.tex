@@ -1,0 +1,279 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+\newif\ifbeamerplus
+%\beamerplustrue   % turn ON
+\beamerplusfalse % turn OFF
+
+% title
+\title{Learning Paradigms}
+\subtitle{Artificial Intelligence}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Artificial Intelligence]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+\begin{frame}
+  \maketitle
+\end{frame}
+
+\begin{frame}
+\includegraphics[align=c, scale=0.022]{images/caveman.png} sees an apple and wants to determine if it is edible or not:
+\begin{figure}
+    \centering
+     \begin{tikzpicture}
+     \node at (2.5,2.5) {\includegraphics[align=c, scale=0.15]{images/crab_apple.jpg}};
+     \draw[step=1cm, black, thick, opacity=0.1] (0,0) grid (5,5);
+     \end{tikzpicture}
+\end{figure}
+\vspace{-6mm}
+\begin{center}
+    \graytext{an image of an apple}
+\end{center}
+\end{frame}
+
+
+\begin{frame}
+\begin{figure}
+    \centering
+    \begin{tikzpicture}
+        \node (ai) at (0,0) {\highlight{\textbf{artificial intelligence}}};
+        \node (ml) at (0,-2) {\highlight{\textbf{machine learning}}};
+        \node[text width=3cm, align=center] (sl) at (-4.5,-5) {\highlight{\textbf{statistical}}\\\highlight{\textbf{learning}}};
+        \node[text width=3cm, align=center] (il) at (-1.5,-5) {\highlight{\textbf{imitation}}\\\highlight{\textbf{learning}}};
+        \node[text width=3cm, align=center] (el) at (1.5,-5) {\highlight{\textbf{evolutionary}}\\\highlight{\textbf{learning}}};
+        \node[text width=3cm, align=center] (rl) at (4.5,-5) {\highlight{\textbf{reinforcement}}\\\highlight{\textbf{learning}}};
+
+        \node[text width=2cm, align=center] at (-4.5,-5.95) {\graytext{learning from\\[-1mm]data}};
+        \node[text width=2cm, align=center] at (-1.5,-5.95) {\graytext{learning from\\[-1mm]demonstration}};
+        \node[text width=2cm, align=center] at (1.5, -5.95) {\graytext{learning from\\[-1mm]evolution}};
+        \node[text width=2cm, align=center] at (4.5, -5.95) {\graytext{learning from\\[-1mm]experience}};
+
+        
+        \draw[->, thick, gray] (ai) -- node[midway, fill=white] {\graytext{is built using}} (ml);
+        \draw[thick, gray] (ml) -- node[pos=0.5, fill=white] {\graytext{which can occur through}} ($(ml)+(0,-1.5)$);
+        \draw[thick, gray, ->] ($(ml)+(0,-1.5)$) -- (sl.north);
+        \draw[thick, gray, ->] ($(ml)+(0,-1.5)$) -- (rl.north);
+        \draw[thick, gray, ->] ($(ml)+(0,-1.5)$) -- (il.north);
+        \draw[thick, gray, ->] ($(ml)+(0,-1.5)$) -- (el.north);
+    \end{tikzpicture}
+\end{figure}
+    
+\end{frame}
+
+
+\begin{frame}
+\begin{center}
+\begin{minipage}{0.35\textwidth}
+    \centering
+    \highlight{\textbf{statistical}}\\\highlight{\textbf{learning}}\\[1mm]
+    \graytext{learning from data\\[-1mm] \textit{consequence free}}
+    \begin{figure}
+        \centering
+        \includegraphics[width=3cm]{images//caveman_talking.png}
+    \end{figure}
+    \graytext{\textit{``i shouldn’t eat this\\[-1mm]because when others did,\\[-2mm]they usually got really sick''}}
+\end{minipage}%
+\begin{minipage}{0.35\textwidth}
+    \centering
+    \highlight{\textbf{reinforcement}}\\\highlight{\textbf{learning}}\\[1mm]
+    \graytext{learning from experience\\[-1mm]\textit{data free}}
+    \begin{figure}
+        \centering
+        \includegraphics[width=3cm]{images//caveman_apple_think.png}
+    \end{figure}
+    \graytext{\textit{``i shouldn’t eat this\\[-1mm]because when i did,\\[-2mm]i usually got really sick''}}
+\end{minipage}%
+\end{center}
+\end{frame}
+
+
+% AI Evolution Timeline Slides
+% Insert these after the statistical/reinforcement learning slide (after slide 4)
+
+\ifbeamerplus
+\begin{frame}
+\vspace{5cm}
+   \begin{center}
+       \graytext{Will Smith eating Pasta (ModelScope, 2023)}
+   \end{center} 
+\end{frame}
+\fi
+
+\ifbeamerplus
+\begin{frame}
+\vspace{5cm}
+   \begin{center}
+       \graytext{Will Smith eating Pasta (Sora 2, 2025)}
+   \end{center} 
+\end{frame}
+\fi
+
+\begin{frame}
+\begin{center}
+\large \highlight{\textbf{Symbolic Learning}} \\ 
+\normalsize \graytext{conditional logic written by humans}
+\vspace{1cm}
+\begin{tikzpicture}
+    \draw[->, very thick, gray] (0,0) -- (10,0);
+    \node[anchor=north, smallgraytext] at (0,-0.3) {1950};
+    \node[anchor=north, smallgraytext] at (10,-0.3) {1980};
+    
+    % Key events
+    \fill[fill=myyellow, draw=black, thick] (1.5,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (1.5,0.3) {Dartmouth\\Conference};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (1.5,-0.3) {\textbf{1957}};
+    
+    \fill[fill=myyellow, draw=black, thick] (5,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (5,0.3) {ELIZA\\Chatbot};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (5,-0.3) {\textbf{1966}};
+    
+    \fill[fill=myyellow, draw=black, thick] (7.5,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (7.5,0.3) {First AI\\Winter};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (7.5,-0.3) {\textbf{1974}};
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\large \highlight{\textbf{Expert Learning}} \\ 
+\normalsize \graytext{encoding expert knowledge into rules}
+\vspace{1cm}
+\begin{tikzpicture}
+    \draw[->, very thick, gray] (0,0) -- (10,0);
+    \node[anchor=north, smallgraytext] at (0,-0.3) {1980};
+    \node[anchor=north, smallgraytext] at (10,-0.3) {2000};
+    
+    % Key events
+    \fill[fill=myyellow, draw=black, thick] (1.5,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (1.5,0.3) {XCON\\deployed};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (1.5,-0.3) {\textbf{1980}};
+    
+    \fill[fill=myyellow, draw=black, thick] (4,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (4,0.3) {Second AI\\Winter};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (4,-0.3) {\textbf{1987}};
+    
+    \fill[fill=myyellow, draw=black, thick] (7.5,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (7.5,0.3) {Deep Blue\\beats Kasparov};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (7.5,-0.3) {\textbf{1997}};
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\large \highlight{\textbf{Statistical Learning}} \\ 
+\normalsize \graytext{learning patterns from labeled data}
+\vspace{1cm}
+\begin{tikzpicture}
+    \draw[->, very thick, gray] (0,0) -- (10,0);
+    \node[anchor=north, smallgraytext] at (0,-0.3) {2000};
+    \node[anchor=north, smallgraytext] at (10,-0.3) {2012};
+    
+    % Key events
+    \fill[fill=myyellow, draw=black, thick] (2,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (2,0.3) {SVMs\\popular};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (2,-0.3) {\textbf{2001}};
+    
+    \fill[fill=myyellow, draw=black, thick] (5,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (5,0.3) {Netflix\\Prize};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (5,-0.3) {\textbf{2006}};
+    
+    \fill[fill=myyellow, draw=black, thick] (8,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (8,0.3) {ImageNet\\dataset};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (8,-0.3) {\textbf{2009}};
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\large \highlight{\textbf{Deep Learning}} \\ 
+\normalsize \graytext{end-to-end learning with neural networks}
+\vspace{1cm}
+\begin{tikzpicture}
+    \draw[->, very thick, gray] (0,0) -- (10,0);
+    \node[anchor=north, smallgraytext] at (0,-0.3) {2012};
+    \node[anchor=north, smallgraytext] at (10,-0.3) {2025};
+    
+    % Key events
+    \fill[fill=myyellow, draw=black, thick] (0,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (0,0.3) {AlexNet};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (0,-0.3) {\textbf{2012}};
+    
+    \fill[fill=myyellow, draw=black, thick] (3,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (3,0.3) {Transformers};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (3,-0.3) {\textbf{2017}};
+    
+    \fill[fill=myyellow, draw=black, thick] (6.5,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (6.5,0.3) {ChatGPT};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (6.5,-0.3) {\textbf{2022}};
+    
+    \fill[fill=myyellow, draw=black, thick] (9,0) circle (3pt);
+    \node[anchor=south, text width=2cm, align=center, smallgraytext] at (9,0.3) {Sora};
+    \node[anchor=north, text width=2cm, align=center, smallgraytext] at (9,-0.3) {\textbf{2024}};
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\large \highlight{\textbf{Emerging Paradigms}} \\ 
+\normalsize \graytext{predictions for the next decade}
+\vspace{1cm}
+\begin{tikzpicture}
+    \draw[->, very thick, gray] (0,0) -- (10,0);
+    \node[anchor=north, smallgraytext] at (0,-0.3) {2025};
+    \node[anchor=north, smallgraytext] at (10,-0.3) {2035?};
+    
+    % Predictions
+    \fill[fill=myyellow, draw=black, thick] (2,0) circle (3pt);
+    \node[anchor=south, text width=2.5cm, align=center, smallgraytext] at (2,0.3) {Reasoning Models};
+    
+    \fill[fill=myyellow, draw=black, thick] (5,0) circle (3pt);
+    \node[anchor=south, text width=2.5cm, align=center, smallgraytext] at (5,0.3) {RL / EL};
+    
+    \fill[fill=myyellow, draw=black, thick] (8,0) circle (3pt);
+    \node[anchor=south, text width=2.5cm, align=center, smallgraytext] at (8,0.3) {Hybrid Learning};
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+\begin{frame}
+    
+\end{frame}
+
+
+\end{document}

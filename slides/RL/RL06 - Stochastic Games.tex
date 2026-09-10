@@ -1,0 +1,433 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+% title
+\title{Stochastic Games}
+\subtitle{Reinforcement Learning}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io}}
+\date[Reinforcement Learning]{}
+
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+
+\begin{frame}
+  \maketitle
+\end{frame}
+
+% ============================================================
+%  PART 1: STOCHASTIC GAMES
+% ============================================================
+
+\begin{frame}{Stochastic Games}
+\begin{center}
+    \Large \highlight{\textbf{stochastic games}}
+\end{center}
+\end{frame}
+
+\begin{frame}
+After many seasons of hunting, the cavemen realize they must coordinate.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.55\linewidth]{images/caveman-plna.png}
+\end{figure}
+\begin{center}
+    \graytext{two cavemen trying to coordinate when to hunt}
+\end{center}
+Hunting too aggressively risks depleting the herd, while conserving together ensures an abundance of prey for seasons to come.
+\end{frame}
+
+\begin{frame}
+We assume that:\\[2mm]
+\begin{itemize}
+\item the environment consists of some animals; it is always in one of the following states:
+\end{itemize}
+\vspace{-2mm}
+\begin{figure}
+\centering
+\begin{tikzpicture}[
+            scale=0.9,
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            inner sep = 0,
+            minimum size = 12mm,
+        ]
+        
+        \node[state] at (0,0) (plant) {\includegraphics[align=c,scale=0.022]{images/mammoth.png}};
+        \node[text width=2.5cm, align=center] at (0,-1.25) {\graytext{there are few \\[-1.5mm]animals}};
+        
+        \node[state] at (2.5,0) (raw) {\includegraphics[align=c,scale=0.022]{images/mammoths.png}};
+        \node[text width=2.5cm, align=center] at (2.5,-1.25) {\graytext{there are many \\[-1.5mm] animals}};
+        
+        \node[above=2mm of plant, text width=3cm, align=center] {\texttt{scarce}};
+        \node[above=2mm of raw, text width=2cm, align=center] {\texttt{abundant}};
+    
+\end{tikzpicture}
+\end{figure}
+\vspace{-2mm}
+\begin{itemize}
+    \item the cavemen can take any of the following actions profiles:
+\end{itemize}
+    \begin{figure}
+\centering
+\begin{tikzpicture}[
+            scale=0.9,
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            inner sep = 0,
+            minimum size = 12mm,
+        ]
+
+        
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (ec) at (9, 0) {\texttt{e,c}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (ce) at (6, 0) {\texttt{c,e}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (ee) at (3, 0) {\texttt{e,e}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (cc) at (0, 0) {\texttt{c,c}};
+
+        
+        \node[below=1mm of cc, text width=3cm, align=center] {\graytext{both\\[-1.5mm]conserve}};
+        \node[below=1mm of ee, text width=2cm, align=center] {\graytext{both\\[-1.5mm]exploit}};
+        \node[below=1mm of ce, text width=2cm, align=center] {\graytext{one conserves\\[-1.5mm]other exploits}};
+        \node[below=1mm of ec, text width=3cm, align=center] {\graytext{one exploits\\[-1.5mm]other conserves}};
+    
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+
+\begin{center}
+\begin{tikzpicture}[
+            scale=0.9,
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            inner sep = 0,
+            minimum size = 12mm,
+        ]
+
+        \node[state] at (-3.5,0) (m) {\includegraphics[align=c,scale=0.022]{images/mammoth.png}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (ee0) at (-5.75, 3) {\texttt{e,e}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (ec0) at (-4.25, 3) {\texttt{e,c}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (ce0) at (-2.75, 3) {\texttt{c,e}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (cc0) at (-1.25, 3) {\texttt{c,c}};
+        
+        \node[state] at (3.5,6) (ms) {\includegraphics[align=c,scale=0.022]{images/mammoths.png}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (cc1) at (1.25, 3) {\texttt{c,c}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (ce1) at (2.75, 3) {\texttt{c,e}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (ec1) at (4.25, 3) {\texttt{e,c}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (ee1) at (5.75, 3) {\texttt{e,e}};
+
+        % Dashed: state -> action nodes (policy)
+        \draw[dashed, ->, gray, very thick, bend left=20] (m) edge (ee0);
+        \draw[dashed, ->, gray, very thick, bend left=20] (m) edge (ec0);
+        \draw[dashed, ->, gray, very thick, bend right=20] (m) edge (ce0);
+        \draw[dashed, ->, gray, very thick, bend right=20] (m) edge (cc0);
+
+        % Solid: action -> m (scarce), left side
+        \draw[->, thick, bend right=5] (ee0) to (m);
+        \draw[->, thick, bend left=10] (ec0) to  (m);
+        \draw[->, thick, bend right=10] (ce0) to (m);
+        \draw[->, thick, bend left=5] (cc0) to (m);
+
+        % Solid: action -> ms (abundant), left side
+        \draw[->, thick, bend left=50] (ee0) to node[pos=0.5, fill=white, font=\footnotesize, text=gray] {\texttt{0.10}} (ms);
+        \draw[->, thick, bend left=35] (ec0) to node[pos=0.5, fill=white, font=\footnotesize, text=gray] {\texttt{0.40}} (ms);
+        \draw[->, thick, bend left=25] (ce0) to node[pos=0.5, fill=white, font=\footnotesize, text=gray] {\texttt{0.40}} (ms);
+        \draw[->, thick, bend left=10] (cc0) to node[pos=0.5, fill=white, font=\footnotesize, text=gray] {\texttt{0.60}} (ms);
+
+        % Dashed: ms -> action nodes (policy)
+        \draw[dashed, ->, gray, very thick, bend left=20] (ms) edge (ee1);
+        \draw[dashed, ->, gray, very thick, bend left=20] (ms) edge (ec1);
+        \draw[dashed, ->, gray, very thick, bend right=20] (ms) edge (ce1);
+        \draw[dashed, ->, gray, very thick, bend right=20] (ms) edge (cc1);
+
+        % Solid: action -> ms (abundant), right side
+        \draw[->, thick, bend right=5] (ee1) to (ms);
+        \draw[->, thick, bend left=10] (ec1) to (ms);
+        \draw[->, thick, bend right=10] (ce1) to (ms);
+        \draw[->, thick, bend left=5] (cc1) to (ms);
+
+        % Solid: action -> m (scarce), right side
+        \draw[->, thick, bend left=50] (ee1) to node[pos=0.5, fill=white, font=\footnotesize, text=gray] {\texttt{0.07}} (m);
+        \draw[->, thick, bend left=35] (ec1) to node[pos=0.5, fill=white, font=\footnotesize, text=gray] {\texttt{0.10}} (m);
+        \draw[->, thick, bend left=25] (ce1) to node[pos=0.5, fill=white, font=\footnotesize, text=gray] {\texttt{0.10}} (m);
+        \draw[->, thick, bend left=10] (cc1) to node[pos=0.5, fill=white, font=\footnotesize, text=gray] {\texttt{0.05}} (m);
+
+        % Payoff wiggly arrows
+        \draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}] (ee1) -- ++(0,-0.87) node[below, font=\footnotesize, text=mygreen] {\texttt{2.5,2.5}};
+        \draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}] (ec1) -- ++(0,-0.87) node[below, font=\footnotesize, text=mygreen] {\texttt{3.615,0}};
+        \draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}] (ce1) -- ++(0,-0.87) node[below, font=\footnotesize, text=mygreen] {\texttt{0,3.615}};
+        \draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}] (cc1) -- ++(0,-0.87) node[below, font=\footnotesize, text=mygreen] {\texttt{3.5,3.5}};
+
+        \draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}] (ee0) -- ++(0,0.87) node[above, font=\footnotesize, text=mygreen] {\texttt{2,2}};
+        \draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}] (ec0) -- ++(0,0.87) node[above, font=\footnotesize, text=mygreen] {\texttt{4,0}};
+        \draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}] (ce0) -- ++(0,0.87) node[above, font=\footnotesize, text=mygreen] {\texttt{0,4}};
+        \draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}] (cc0) -- ++(0,0.87) node[above, font=\footnotesize, text=mygreen] {\texttt{0.8,0.8}};
+        
+\end{tikzpicture}
+\end{center}
+    
+\end{frame}
+
+\begin{frame}
+\begin{defboxtop}
+\highlight{\textbf{stochastic games}} \\
+\graytext{a multi-agent generalization of markov decision processes}
+\\~\\
+\highlightc{myyellow!80}{\textbf{given}}:
+\begin{itemize}
+    \item a discrete set of states, $\mathcal{S}$ \\
+    \graytext{the possible states for the environment}
+    \item an initial state model, $p^{(0)}$ \\
+    \graytext{defines how likely the environment will start in each state}
+    \item a discrete set of action profiles, $\mathcal{A}(s)$ for each state $s$ \\
+    \graytext{the actions available to each agent from each state}
+    \item a stochastic policy profile, $\pi$\\
+    \graytext{defines how likely the agents are to take each action profile}
+\end{itemize}
+\end{defboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+\begin{itemize}
+    \item a transition model, $p$ \\
+    \graytext{defines how likely the environment is to transition to each state given the current state and the action profile of all agents}
+    \item a reward function, $r_i$ for each agent $i$ \\
+    \graytext{defines the reward received by agent $i$ for a given move}
+    \item a time horizon, $T \in \mathbb{N}$ \\
+    \graytext{defines how many transitions can happen before the process stops}
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+
+\highlightc{myyellow!80}{\textbf{assumptions}}:
+\begin{itemize}
+\item the environment starts in an initial state, $S^{(0)} \sim p^{(0)}$
+\item at each time-step, $t= 0, \dots, T-1$, each agent $i$ will simultaneously: \\[3mm]
+\end{itemize}
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{observe}}\\
+    \graytext{observe the state}\\ $S^{(t)}$
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{select}}\\
+    \graytext{select an action} \\ $A_i^{(t)} \sim \pi_i\left(\cdot|S^{(t)}\right)$
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{move}}\\
+    \graytext{act on the state} \\ $\left(S^{(t)},\, A_i^{(t)}\right)$
+\end{minipage}
+\\[2mm]
+\begin{itemize}
+\item the environment evolves to a new state, 
+\[S^{(t+1)} \sim p\left(\cdot \mid S^{(t)}, A^{(t)}\right)\]
+\item each agent $i$ receives a reward $R_i^{(t)} = r_i\left(S^{(t)}, A^{(t)}\right)$
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxbot}
+\highlightc{myyellow!80}{\textbf{goals}}:
+\begin{itemize}
+    \item each agent $i$ seeks a policy $\pi_{i}^{*}$ that maximizes its own expected discounted return
+    \[\textsf{ev}^{\pi^*}\left(\sum_{t=0}^{T} \gamma^t R_{i}^{(t)}\right)\]
+\end{itemize}
+\highlightc{myyellow!80}{\textbf{notation}}:
+\begin{itemize}
+    \item $p(s'|s,a) = \textsf{pr}\left[S^{(t+1)} = s' \mid S^{(t)} = s,\, A^{(t)} = a\right]$
+    \item $\pi_{i}\left(a_{i}|s;t\right) = \textsf{pr}\left[A_i^{(t)} = a_i \mid S^{(t)} = s\right]$
+    \item $r_i(s,a)$ is the reward to agent $i$ for move $(s,a)$
+\end{itemize}
+\end{defboxbot}
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+At any given time-step, $\pi^*(\cdot|\cdot;t)$ policy should maximize each agent's expected \textit{future} return:
+\[G_{i}^{(t)} := \sum_{\tau=0}^{T-t}\gamma^{\tau}R_{i}^{(t+\tau)},\]
+where $\gamma \in (0,1]$ is the discount factor.
+\\~\\
+We extend the Q-function to the multi-agent setting. For agent $i$, define:
+\[q_i^{\pi}(s,a;t) := \textsf{ev}^{\pi}\left[G_i^{(t)} \;\Big|\; S^{(t)} = s,\, A^{(t)} = a\right],\]
+and take $q_i^{*} \equiv q_i^{\pi^*}$.
+\end{frame}
+
+\begin{frame}
+\begin{tikzpicture}[overlay, remember picture]
+\draw[opacity=0] (current page.south west) rectangle (current page.north east);
+
+\begin{scope}[yshift=-11mm]
+ \draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (0.32,-1.75) -- ++(1.52,0) node [midway, below=2mm, text width=2.5cm, align=center]
+            {\scriptsize expected return \\ \vspace{-4pt}given $(s,a)$};
+
+\draw [gray, thick, decorate,decoration={brace,amplitude=5pt}]
+            (4.7,-0.5) -- ++(1.48,0) node [midway, above=2mm, text width=2.5cm, align=center]
+            {\scriptsize probability of \\\vspace{-4pt}$s'$ given $(s,a)$};
+
+\draw [gray, thick, decorate,decoration={brace,amplitude=5pt}]
+            (2.2,-0.5) -- ++(1.3,0) node [midway, above=2mm, text width=2.5cm, align=center]
+            {\scriptsize immediate reward \\\vspace{-4pt}for $(s,a)$};
+
+\draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (6.35,-1.75) -- ++(5.3,0) node [midway, below=2mm, text width=4.5cm, align=center]
+            {\scriptsize expected future return \\\vspace{-4pt}given $s'$};
+
+\draw[gray, thick, <-] (4.02,-1.75) -- ++(0,-0.25) node[below] {\scriptsize discount factor};
+\end{scope}
+\end{tikzpicture}%
+As in the single-agent case, $q_i$ satisfies the recurrence:
+\\[8mm]
+\[q_i^{\pi}(s,a,t)\hspace{-0.5mm}=\hspace{-0.5mm}r_i(s,a)+\gamma\sum_{s'}p(s'|s,a)\bigg(\hspace{-0.5mm}\sum_{a'}\pi(a'|s';t{+}1)\,q_i^{\pi}(s',a';t{+}1)\hspace{-0.5mm}\bigg)\]
+\\[14mm]
+where $q_i^{\pi}(s,a,T-1) = r_i(s,a)$ for all $s, a$.
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large \highlight{\textbf{value iteration}}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+An \highlight{\textbf{equilibrium policy}} $\pi^*$ satisfies
+\[q_i^{*}(s,a;t) \geq q_{i}^{\pi_i,\pi^*_{-i}}(s,a;t) \quad \forall\, s, a, t\]
+for all agents $i$ and all alternative policies $\pi_i$.
+\end{thmbox}
+\begin{thmboxtop}
+\highlight{\textbf{value iteration}}\\
+\graytext{(for stochastic games)}
+\begin{enumerate}
+    \item \highlight{\textbf{initialize terminal values}}: \\
+    \graytext{set the joint Q-function at the terminal time}
+    \[q_i^{*}(s,a;T-1) = r_i(s,a), \quad \forall\, s, a, i\]
+    \item \highlight{\textbf{initialize the optimal policy}}:\\
+        \graytext{solve a normal form game for each state $s$ to find $\pi^*(\cdot|s;T-1)$; agent $i$'s actions and rewards are given by $\mathcal{A}_i(s)$ and $q_i^*(a|s;T-1)$, respectively}
+\end{enumerate}
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxbot}
+\begin{enumerate}
+\setcounter{enumi}{2}
+    \item \highlight{\textbf{backwards recursion over time}}:\\
+    \graytext{for $t = T-2,\dots, 0$}
+    \begin{enumerate}
+        \item \highlight{\textbf{update the Q-function}}:\\
+        \graytext{for each agent, $i$, compute $q_i^*(\cdot,\cdot;t)$}
+        \[v_i^{*}(s';t+1) = \sum_{a'}\pi(a'|s';t{+}1)\,q_i^{*}(s',a';t{+}1)\]
+        \[q_i^{*}(s,a;t) = \sum_{s'}p(s'|s,a)\bigg(r_i(s,a,s') + \gamma\,v_i^{*}(s';t{+}1)\bigg)\]
+        \item \highlight{\textbf{update the optimal policy}}:\\
+        \graytext{solve a normal form game for each state $s$ to find $\pi^*(\cdot|s;t)$; agent $i$'s actions and rewards are given by $\mathcal{A}_i(s)$ and $q_i^*(a|s;t)$, respectively}
+\[
+\pi(\cdot \mid s; t) \in \hspace{-1.5mm} 
+\underset{a \in \mathcal{A}(s)}{\textsf{ieq}}\!\bigl(q^*(s,a;t)\bigr)
+\]
+    \end{enumerate}
+\end{enumerate}
+\end{thmboxbot}
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\Large \highlight{\textbf{q-learning}}
+\end{center}    
+\end{frame}
+
+\begin{frame}{Estimating the Optimal Quality Function}
+\begin{tikzpicture}[overlay, remember picture]
+\draw[opacity=0] (current page.south west) rectangle (current page.north east);
+\begin{scope}[yshift=-20.5mm]
+\draw[gray, thick, <-] (6.225, -1) -- ++(0,-0.25) node[below, align=center, text width = 3cm] {\scriptsize learning rate \\\vspace{-1mm} $0 \hspace{-1mm}\leq \hspace{-1mm}\alpha \hspace{-1mm}\leq\hspace{-1mm} 1$};
+\end{scope}
+\end{tikzpicture}%
+Since the agents do not know $p$ or $r$, they must estimate $q^*$ and $\pi^*$.
+\\~\\
+When the environment is in state $s$, agents take a action profile $a$ and: \\[5mm]
+\begin{center}
+\highlight{\textbf{update } \tilde{q}}\vspace{-2mm}
+\[ \tilde{q}_i(s,a;t) \leftarrow \left(1-\alpha\right) \tilde{q}_i(s,a;t) + \alpha\bigg( r_i' + \gamma \cdot \tilde{v}(s;t+1)) \bigg)\]
+\\[10mm]
+\end{center}
+\begin{center}
+\highlight{\textbf{compute } \tilde{\pi}}\vspace{-2mm}
+\[\tilde{\pi}(\cdot \mid s; t) \in \hspace{-1.5mm} 
+\underset{a \in \mathcal{A}(s)}{\textsf{ieq}}\!\bigl(\tilde{q}(s,a;t)\bigr)\]
+\end{center}
+\\[4mm]
+The agents could select actions based on $\tilde{q}$.
+\end{frame}
+
+\end{document}

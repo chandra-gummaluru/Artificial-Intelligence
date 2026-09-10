@@ -1,0 +1,466 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+% title
+\title{Prologue}
+\subtitle{Reinforcement Learning}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Reinforcement Learning]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+
+\begin{frame}
+   \maketitle
+\end{frame}
+
+\begin{frame}{Defining a Robot}
+In this course, we want to learn how to build a robot:
+\begin{thmbox}
+    A \highlight{\textbf{robot}} is any machine capable of performing a useful task.
+\end{thmbox}
+\end{frame}
+
+\begin{frame}
+We can take inspiration from animals. \\[5mm]
+\begin{figure}
+\begin{tikzpicture}
+\node at (-3.5,3) {\includegraphics[scale=0.125]{images/lion_open.png}};
+
+\begin{scope}[yshift=38mm, xshift=-27mm]
+    \draw[black, very thick] (0, 0) -- (1.5, 0)
+    node[right, align=left, text width=3cm] {
+        \highlight{\textbf{sense}}\\
+        \graytext{measure the state}
+    };
+\end{scope}
+
+\begin{scope}[yshift=22.5mm, xshift=-40mm]
+    \draw[black, very thick] (0, 0) -- (-1.5, 0)
+    node[left, align=right, text width=3cm] {
+        \highlight{\textbf{act}}\\
+        \graytext{make a move}
+    };
+\end{scope}
+
+\begin{scope}[yshift=43mm, xshift=-33.75mm]
+    \draw[black, very thick] (0, 0) -- (0, 0.8)
+    node[above, align=center, text width=3cm] {
+        \highlight{\textbf{plan}}\\
+        \graytext{choose an action}
+    };
+\end{scope}
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+We want to design a robot (machine) that can do the same thing. \\[5mm]
+\begin{figure}
+\begin{tikzpicture}
+\node at (-3.5,3) {\includegraphics[scale=0.125]{images/robot_open.png}};
+
+\begin{scope}[yshift=43.5mm, xshift=-27mm]
+    \draw[black, very thick] (0, 0) -- (1.5, 0)
+    node[right, align=left, text width=3cm] {
+        \highlight{\textbf{sense}}\\
+        \graytext{measure the state}
+    };
+\end{scope}
+
+\begin{scope}[yshift=25.5mm, xshift=-41mm]
+    \draw[black, very thick] (-0.25, 0) -- (-2, 0)
+    node[left, align=right, text width=3cm] {
+        \highlight{\textbf{act}}\\
+        \graytext{make a move}
+    };
+\end{scope}
+
+\begin{scope}[yshift=43mm, xshift=-39mm]
+    \draw[black, very thick] (0, 0) -- (0, 0.8)
+    node[above, align=center, text width=3cm] {
+        \highlight{\textbf{plan}}\\
+        \graytext{choose an action}
+    };
+\end{scope}
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Applications of Robotics}
+Robots can be designed for many different purposes: \\[5mm]
+
+\begin{minipage}{0.25\textwidth}
+\begin{center}
+    \highlight{\textbf{transportation}} \\[1mm]
+    \graytext{autonomous vehicles} \vspace{-3mm}
+\end{center}
+\begin{figure}
+\centering
+\includegraphics[scale=0.065]{images/transportation.png}
+\end{figure}
+\end{minipage}%
+\begin{minipage}{0.25\textwidth}
+\begin{center}
+    \highlight{\textbf{healthcare}}\\[1mm]
+    \graytext{surgical devices}\vspace{-3mm}
+\end{center}
+\begin{figure}
+\centering
+\includegraphics[scale=0.065]{images/healthcare.png}
+\end{figure}
+\end{minipage}%
+\begin{minipage}{0.25\textwidth}
+\begin{center}
+    \highlight{\textbf{agriculture}}\\[1mm]
+    \graytext{farming equipment}\vspace{-3mm}
+\end{center}
+\begin{figure}
+\centering
+\includegraphics[scale=0.065]{images/agriculture.png}
+\end{figure}
+\end{minipage}%
+\begin{minipage}{0.25\textwidth}
+\begin{center}
+    \highlight{\textbf{science}} \\[1mm]
+    \graytext{space rovers}\vspace{-3mm}
+\end{center}
+\begin{figure}
+\centering
+\includegraphics[scale=0.065]{images/science.png}
+\end{figure}
+\end{minipage}
+
+\\[0.5cm]
+However, the learning process is roughly the same. 
+\end{frame}
+
+\begin{frame}{Components of a Robotic System}
+All robots interact with the environment they are in:
+\begin{figure}
+\centering
+\begin{tikzpicture}[line width=0.25mm]
+
+    \node[draw=black, rectangle, minimum size=1.75cm] at (0, 0.75) {robot 1};
+    \draw[->] (-4,0.75) -- node[below] {\graytext{state}} (-0.875,0.75);
+    \draw[->] (0.875,0.75) -- node[below] {\graytext{new action}} (4,0.75);
+
+    \node[draw=black, rectangle, minimum size=1.75cm] at (0, 3.25) {robot 2};
+    \draw[->] (-4,3.25) -- node[above] {\graytext{state}} (-0.875,3.25);
+    \draw[->] (0.875,3.25) -- node[above] {\graytext{new action}} (4,3.25);
+    
+    \draw (-5,-2) -- (5,-2) -- (5,5);
+    \draw (4,5) -- (4,-1) -- (-4,-1) -- (-4,5);
+    \draw (-5,5) -- (-5,-2);
+    \node at (0,-1.5) {environment};
+
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+Each robot has \highlight{\textbf{sensors}}, \highlight{\textbf{actuators}}, and a \highlight{\textbf{brain}}:
+\begin{figure}
+    \centering
+    \begin{tikzpicture}[line width=0.25mm]
+    \node[draw=black, rectangle, minimum size=1.75cm] at (-2.5, 1) {sensors};
+    \node[draw=black, rectangle, minimum size=1.75cm] at (0, 1) {brain};
+    \node[draw=black, rectangle, minimum size=1.75cm] at (2.5, 1) {actuators};
+
+    \draw[->] (-6,1) -- node[below] {\graytext{state}} (-3.375,1);
+
+    \draw[<-] (6,1) -- node[above] {\graytext{new action}} (3.375,1);
+
+    \draw[->] (-2.5,1.875) -- (-2.5,2.5) -- node[above] {\graytext{measurement}} (0,2.5) -- (0,1.875);
+    \draw[<-] (2.5,0.125) -- (2.5,-0.575) -- node[below] {\graytext{plan}} (0,-0.575) -- (0,0.125);
+    \end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+The brain can be broken down into of a \highlight{\textbf{tracker}}, \highlight{\textbf{planner}}, and \highlight{\textbf{memory}}:
+\begin{figure}
+    \centering
+    \begin{tikzpicture}[line width=0.25mm]
+    \draw (-2.5,-1.5) rectangle node {tracker} ++(1.5,2);
+    \draw (1,-1.5) rectangle node {planner} (2.5,0.5);
+    \draw (-3,1.5) rectangle node[text width=3cm, align=center] {memory} ++(6,1);
+
+    \draw[->] (-5,-0.5) -- node[below] {\graytext{measurement}} (-2.5,-0.5);
+    \draw[->] (-2,1.5) -- node[midway, text width=1.6cm, left, align=right] {\graytext{old \\ context}} (-2,0.5);
+    \draw[<-] (-1.5,1.5) -- node[midway, right, text width=1cm] {\graytext{context}} (-1.5,0.5);
+
+    \draw[->] (1.75,1.5) -- node[midway, right, text width=1cm] {\graytext{context}} (1.75,0.5);
+    \draw[->] (2.5,-0.5) -- node[below] {\graytext{plan}} (5,-0.5);
+    \end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+The enviroment can be thought of as a black box...
+\begin{figure}
+    \centering
+    \begin{tikzpicture}[line width=0.25mm]
+    \draw (-4.5,-1.5) -- (-4,-1.25) -- (-4,0.25) -- (-4.5,0.5) -- cycle;
+    \draw (-2.5,-1.5) rectangle node {physics} ++(1.5,2);
+    \draw (1,-1.5) rectangle node {history} (2.5,0.5);
+
+    \draw[->] (-6.25,-0.25) -- node[above] {\graytext{action}} (-5,-0.25) -- (-4.5,-0.25);
+    \draw[->] (-6.25,-0.75) -- node[below] {\graytext{action}} (-5,-0.75) -- (-4.5,-0.75);
+
+    \draw[->] (-4,-0.5) -- node[below] {\graytext{action(s)}} (-2.5,-0.5);
+    \draw[->] (2.5,-0.5) -- node[below] {\graytext{state}} (4.5,-0.5);
+
+    \draw[<-] (-1,-0.25) -- node[above] {\graytext{old state}} (1,-0.25);
+    \draw[->] (-1,-0.75) -- node[below] {\graytext{state}} (1,-0.75);
+    \end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+\begin{figure}
+    \centering
+    \scalebox{0.55}{
+    \begin{tikzpicture}[line width=0.4mm]
+
+    \node[draw=black, fill=white, rectangle, minimum height=10cm, minimum width=2cm] at (4,0) {\small physics};
+    \node[draw=black, fill=white, rectangle, minimum height=10cm, minimum width=2cm] at (8,0) {\small history};
+
+    \draw[->] (9, 0) -- node[above] {\small \graytext{state}} (10.25,0);
+
+    \node[draw=black, rectangle, minimum height=1cm, minimum width=6cm] at (-6,2.5) {\small memory};
+    \node[draw=black, rectangle, minimum height=2cm, minimum width=2cm] at (-8,0) {\small tracker};
+    \node[draw=black, rectangle, minimum height=2cm, minimum width=2cm] at (-4,0) {\small planner};
+
+    \node[draw=black, rectangle, minimum height=2cm, minimum width=2cm] at (-8,-3) {\small sensors};
+    \node[draw=black, rectangle, minimum height=2cm, minimum width=2cm] at (-4,-3) {\small actuators};
+
+    \draw[xscale=-1] (-0.75,-4) -- (0.75,-5) -- (0.75,5) -- (-0.75,4) -- cycle;
+
+    \draw[->] (-10.5,-3) -- node[below] {\small \graytext{state}} (-9,-3);
+
+    \draw[->] (-8,-2) -- node[left] {\small \graytext{measurement}} (-8,-1);
+
+    \draw[<-] (-8.25,1) -- node[left] {\small \graytext{old context}} (-8.25,2);
+    \draw[->] (-7.75,1) -- node[right] {\small \graytext{context}} (-7.75,2);
+
+    \draw[<-] (-4,1) -- node[right] {\small \graytext{context}} (-4,2);
+    \draw[<-] (-4,-2) -- node[right] {\small \graytext{plan}} (-4,-1);
+
+    \draw[->] (-3,-3) -- node[above] {\small \graytext{action}} (-0.75,-3);
+
+    \draw[->] (0.75,0) -- node[below] {\small \graytext{action(s)}} (3,0);
+
+    \draw[->] (7,0.5) -- node[above] {\small \graytext{old state}} (5,0.5);
+    \draw[<-] (7,-0.5) -- node[above] {\small \graytext{state}} (5,-0.5);
+
+    \end{tikzpicture}}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Planning Problems}
+\begin{defboxtop}
+\highlight{\textbf{planning problems}} \\
+\graytext{a framework for intelligent decision making}
+\\~\\
+\highlightc{myyellow!80}{\textbf{given}}:
+\begin{itemize}
+    \item a discrete set of agents (players), $\mathcal{P}$ \\
+    \graytext{the participants of the process}
+    \item a discrete set of states, $\mathcal{S}$ \\
+    \graytext{the possible states for the environment}
+    \item an initial state model, $p^{(0)}$ \\
+    \graytext{defines how likely the environment will start in each state}
+    \item a joint observation model, $m$ \\
+    \graytext{defines how likely each agent is to make an observation given the state}
+\end{itemize}
+\end{defboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+\begin{itemize}
+    \item an initial joint belief, $B^{(0)}$ \\
+    \graytext{defines how likely each agent thinks the environment will start in each state}
+    \item a joint belief update rule, $u$ \\
+    \graytext{defines how each agent's belief is updated given a new observation}
+    \item a discrete set of joint actions, $\mathcal{A}(s)$, for each state $s$ \\
+    \graytext{defines the joint actions that the agents can take from each state}
+    \item a stochastic joint policy, $\pi$\\
+    \graytext{defines how likely the agents are to take each joint action given their beliefs}
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+\begin{itemize}
+    \item a transition model, $p$\\
+    \graytext{defines how likely the environment is to transition to each state given the current state and the joint action by the agents}
+    \item a joint reward function, $r$\\
+    \graytext{defines the reward received by the agents for a given transition}
+    \item a time horizon, $T \in \mathbb{N}$\\
+    \graytext{defines how many transitions can happen before the process stops}
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+
+\highlightc{myyellow!80}{\textbf{assumptions}}:
+\begin{itemize}
+\item the environment starts in an initial state, $S^{(0)} \sim p^{(0)}$
+\item at each time-step, $t= 0, \dots, T-1$, the agents will: \\[4mm]
+\end{itemize}
+\hspace{-4mm}
+\begin{minipage}{0.5\linewidth}
+    \centering
+    \highlight{\textbf{observe}} \\
+    \graytext{observe the state} \\
+    $O^{(t)} \sim m(\cdot | S^{(t)})$
+\end{minipage}%
+\begin{minipage}{0.5\linewidth}
+    \centering
+    \highlight{\textbf{estimate}} \\
+    \graytext{update their beliefs} \\
+    $B^{(t)} \leftarrow u\left(B^{(t-1)}, O^{(t)}\right)$
+\end{minipage}\vspace{4mm}
+\begin{minipage}{0.5\linewidth}
+    \centering
+    \highlight{\textbf{select}} \\
+    \graytext{select a joint action} \\
+    $A^{(t)} \sim \pi(\cdot|B^{(t)})$
+\end{minipage}%
+\begin{minipage}{0.5\linewidth}
+    \centering
+    \highlight{\textbf{move}} \\
+    \graytext{act on the state} \\
+    $\left(S^{(t)}, A^{(t)}\right)$
+\end{minipage}
+\\[2mm]
+\begin{itemize}
+\item the environment evolves to a new state, \[S^{(t+1)} \sim p\left(\cdot \mid S^{(t)}, A^{(t)}\right)\]
+\item the agents receive a reward $R^{(t)} = r\left(S^{(t)},A^{(t)},S^{(t+1)}\right)$
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxbot}
+\highlightc{myyellow!80}{\textbf{goals}}:
+\begin{itemize}
+    \item find an optimal policy, $\pi^{*(i)}$, to maximize the return (total reward) after $T$ transitions
+    \[\textsf{ev}\left(\sum_{t=0}^{T}R^{(t)}_{{i}}\right)\]
+\end{itemize}
+\highlightc{myyellow!80}{\textbf{notation}}:
+\begin{itemize}
+    \item $p^{(0)}(s) = \textsf{pr}\left[S^{(0)} = s\right]$
+    \item $p(s'|s,a) = \text{pr}\left[S^{(t+1)} = s' | S^{(t)} = s, A^{(t)} = a\right]$
+    \item $m(o|s) = \text{pr}\left[O^{(t)} = o | S^{(t)} = s\right]$
+    \item $\pi(a|b;t) = \text{pr}\left[A^{(t)} = a | B^{(t)} = b\right]$
+\end{itemize}
+
+\end{defboxbot}
+\end{frame}
+
+\begin{frame}{Course Overview: Search Processes}
+\small
+\begin{table}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{p{4cm}p{6cm}}
+\toprule
+\textbf{process type} & \textbf{algorithms} \\
+\midrule
+\parbox[t]{4cm}{search processes \\ \graytext{single-agent} \\ \graytext{stateful} \\ \graytext{deterministic transitions}} & \parbox[t]{6cm}{tree search \\ \graytext{brute-force}} \\ 
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\begin{frame}{Course Overview: Decision Processes}
+\small
+\begin{table}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{p{4cm}p{6cm}}
+\toprule
+\textbf{process type} & \textbf{algorithms} \\
+\midrule
+\parbox[t]{4cm}{decision processes \\ \graytext{single-agent} \\ \graytext{stateful} \\ \graytext{stochastic transitions}} & \parbox[t]{6cm}{value iteration \\ \graytext{model-based} \\ \graytext{stationary environment} \\ \\ q-learning \\ \graytext{\textit{model-free}} \\ \graytext{stationary environment} \\ \\ forgetful q-learning \\ \graytext{\textit{model-free}} \\ \graytext{\textit{non-stationary environment}}} \\ 
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+
+\begin{frame}{Course Overview: Normal-Form Games}
+\small
+\begin{table}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{p{4cm}p{6cm}}
+\toprule
+\textbf{process type} & \textbf{algorithms} \\
+\midrule
+\parbox[t]{4cm}{normal-form games \\ \graytext{multi-agent} \\ \graytext{stateless}} & \parbox[t]{6cm}{best-response play \\ \graytext{observable histories} \\ \graytext{perfect agents} \\ \\ fictitious play \\ \graytext{observable histories} \\ \graytext{stationary agents}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\begin{frame}{Course Overview: Extensive-Form Games}
+\small
+\begin{table}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{p{4cm}p{6cm}}
+\toprule
+\textbf{process type} & \textbf{algorithms} \\
+\midrule
+\parbox[t]{4cm}{extensive-form games \\ \graytext{multi-agent} \\ \graytext{stateful} \\ \graytext{deterministic transitions} \\ \graytext{sequential}} & \parbox[t]{6cm}{expectimax$^n$ \\ \graytext{perfect agents} \\ \graytext{stationary environment} \\ \\ monte-carlo tree search \\ \graytext{stationary agents} \\ \graytext{stationary environment} \\ \graytext{\textit{large state spaces}} \\ \graytext{\textit{limited time}}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\begin{frame}{Course Overview: Stochastic Games}
+\small
+\begin{table}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{p{4cm}p{6cm}}
+\toprule
+\textbf{process type} & \textbf{algorithms} \\
+\midrule
+\parbox[t]{4cm}{stochastic games \\ \graytext{multi-agent} \\ \graytext{stateful} \\ \graytext{stochastic transitions} \\  \graytext{simultaneous}} & \parbox[t]{6cm}{independent q-learning \\ \graytext{\textit{model-free}} \\ \\ nash q-learning \\ \graytext{\textit{model-free}}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\end{document}

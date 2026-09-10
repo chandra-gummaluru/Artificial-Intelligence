@@ -1,0 +1,223 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+% title
+\title{Epilogue}
+\subtitle{Reinforcement Learning}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io}}
+\date[Reinforcement Learning]{}
+
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+
+\begin{frame}
+   \maketitle
+\end{frame}
+
+% -------------------------------------------------------
+% Recap: what is a robot?
+% -------------------------------------------------------
+\begin{frame}{What We Set Out To Do}
+At the beginning of this course, we asked a simple question: \\[5mm]
+\begin{thmbox}
+    How do we build a machine capable of performing a useful task?
+\end{thmbox}
+\vspace{4mm}
+The answer, it turns out, can be found in biology.
+\end{frame}
+
+
+% -------------------------------------------------------
+% Closing: the robot is built
+% -------------------------------------------------------
+\begin{frame}{The Robot We Built}
+We assumed we had the actual machine with \highlight{\textbf{sensors}} and \highlight{\textbf{actuators}}, and that we just needed to figure out how to use them appropriately. \\[5mm]
+\begin{figure}
+\begin{tikzpicture}
+\node at (-3.5,3) {\includegraphics[scale=0.125]{images/robot_open.png}};
+
+\begin{scope}[yshift=43.5mm, xshift=-27mm]
+    \draw[black, very thick] (0, 0) -- (1.5, 0)
+    node[right, align=left, text width=3cm] {
+        \highlight{\textbf{sense}}\\
+        \graytext{sensors + tracker}
+    };
+\end{scope}
+
+\begin{scope}[yshift=25.5mm, xshift=-41mm]
+    \draw[black, very thick] (-0.25, 0) -- (-2, 0)
+    node[left, align=right, text width=3cm] {
+        \highlight{\textbf{act}}\\
+        \graytext{actuators}
+    };
+\end{scope}
+
+\begin{scope}[yshift=43mm, xshift=-39mm]
+    \draw[black, very thick] (0, 0) -- (0, 0.8)
+    node[above, align=center, text width=3cm] {
+        \highlight{\textbf{plan}}\\
+        \graytext{learning algorithms}
+    };
+\end{scope}
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+% -------------------------------------------------------
+% Recap: the full system diagram
+% -------------------------------------------------------
+\begin{frame}{The Full Picture}
+\begin{figure}
+    \centering
+    \scalebox{0.55}{
+    \begin{tikzpicture}[line width=0.4mm]
+
+    \node[draw=black, fill=white, rectangle, minimum height=10cm, minimum width=2cm] at (4,0) {\small physics};
+    \node[draw=black, fill=white, rectangle, minimum height=10cm, minimum width=2cm] at (8,0) {\small history};
+
+    \draw[->] (9, 0) -- node[above] {\small \graytext{state}} (10.25,0);
+
+    \node[draw=black, rectangle, minimum height=1cm, minimum width=6cm] at (-6,2.5) {\small memory};
+    \node[draw=black, rectangle, minimum height=2cm, minimum width=2cm] at (-8,0) {\small tracker};
+    \node[draw=black, rectangle, minimum height=2cm, minimum width=2cm] at (-4,0) {\small planner};
+
+    \node[draw=black, rectangle, minimum height=2cm, minimum width=2cm] at (-8,-3) {\small sensors};
+    \node[draw=black, rectangle, minimum height=2cm, minimum width=2cm] at (-4,-3) {\small actuators};
+
+    \draw[xscale=-1] (-0.75,-4) -- (0.75,-5) -- (0.75,5) -- (-0.75,4) -- cycle;
+
+    \draw[->] (-10.5,-3) -- node[below] {\small \graytext{state}} (-9,-3);
+
+    \draw[->] (-8,-2) -- node[left] {\small \graytext{measurement}} (-8,-1);
+
+    \draw[<-] (-8.25,1) -- node[left] {\small \graytext{old context}} (-8.25,2);
+    \draw[->] (-7.75,1) -- node[right] {\small \graytext{context}} (-7.75,2);
+
+    \draw[<-] (-4,1) -- node[right] {\small \graytext{context}} (-4,2);
+    \draw[<-] (-4,-2) -- node[right] {\small \graytext{plan}} (-4,-1);
+
+    \draw[->] (-3,-3) -- node[above] {\small \graytext{action}} (-0.75,-3);
+
+    \draw[->] (0.75,0) -- node[below] {\small \graytext{action(s)}} (3,0);
+
+    \draw[->] (7,0.5) -- node[above] {\small \graytext{old state}} (5,0.5);
+    \draw[<-] (7,-0.5) -- node[above] {\small \graytext{state}} (5,-0.5);
+
+    \end{tikzpicture}}
+\end{figure}
+\end{frame}
+
+% -------------------------------------------------------
+% The progression: complexity axis
+% -------------------------------------------------------
+\begin{frame}{A Thread Through the Course}
+Each module introduced a new layer of complexity: \\[5mm]
+\begin{figure}
+\centering
+\begin{tikzpicture}[line width=0.3mm, node distance=1.1cm]
+
+    \node[draw=black, rectangle, rounded corners=2pt, minimum width=3.2cm, minimum height=0.65cm, align=center]
+        (sp) at (0,0) {\small search processes};
+    \node[draw=black, rectangle, rounded corners=2pt, minimum width=3.2cm, minimum height=0.65cm, align=center]
+        (dp) at (0,-1.15) {\small decision processes};
+    \node[draw=black, rectangle, rounded corners=2pt, minimum width=3.2cm, minimum height=0.65cm, align=center]
+        (nf) at (0,-2.3) {\small normal-form games};
+    \node[draw=black, rectangle, rounded corners=2pt, minimum width=3.2cm, minimum height=0.65cm, align=center]
+        (ef) at (0,-3.45) {\small stochastic games};
+    \node[draw=black, rectangle, rounded corners=2pt, minimum width=3.2cm, minimum height=0.65cm, align=center]
+        (sg) at (0,-4.6) {\small extensive-form games};
+
+    \draw[->] (sp) -- (dp);
+    \draw[->] (dp) -- (nf);
+    \draw[->] (nf) -- (ef);
+    \draw[->] (ef) -- (sg);
+
+    \node[right, text width=5cm] at (1.8,  0)    {\graytext{+ stochastic transitions}};
+    \node[right, text width=5cm] at (1.8, -1.15)  {\graytext{+ multiple agents}};
+    \node[right, text width=5cm] at (1.8, -2.3)  {\graytext{+ state}};
+    \node[right, text width=5cm] at (1.8, -3.45) {\graytext{+ turns, hidden information}};
+
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+% -------------------------------------------------------
+% Full course map
+% -------------------------------------------------------
+\begin{frame}{What We Built: A Course Map}
+\small
+\begin{table}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{p{3.75cm}p{2.5cm}p{4.25cm}}
+\toprule
+\textbf{process type} & \textbf{structure} & \textbf{algorithms} \\
+\midrule
+search processes & single-agent \newline deterministic & tree search \\
+\midrule
+decision processes & single-agent \newline stochastic & value iteration \newline q-learning \newline forgetful q-learning \\
+\midrule
+normal-form games & multi-agent \newline stateless & best-response play \newline fictitious play \\
+\midrule
+extensive-form games & multi-agent \newline sequential & expectimax$^n$ \newline MCTS \\
+\midrule
+stochastic games & multi-agent \newline stochastic & independent q-learning \newline nash q-learning \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+
+% -------------------------------------------------------
+% Closing remark
+% -------------------------------------------------------
+\begin{frame}{Where To Go From Here}
+This course covered the foundations. The frontier is wide open: \\[5mm]
+\begin{itemize}
+    \item \highlight{\textbf{deep reinforcement learning}} \\
+    \graytext{replace tabular value functions with neural networks}
+    \item \highlight{\textbf{multi-agent deep RL}} \\
+    \graytext{scale Nash Q-learning to high-dimensional state spaces}
+    \item \highlight{\textbf{cooperative \& communication games}} \\
+    \graytext{agents that learn to coordinate and communicate}
+    \item \highlight{\textbf{mechanism design}} \\
+    \graytext{design the rules of the game, not just the policy}
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large Thank You!
+\end{center}
+    
+\end{frame}
+
+\end{document}

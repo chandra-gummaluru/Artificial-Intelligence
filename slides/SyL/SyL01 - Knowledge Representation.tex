@@ -1,0 +1,566 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+\usepackage{enumitem}
+
+% title
+\title{Knowledge Representation and Reasoning}
+\subtitle{Symbolic Learning}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Statistical Learning]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\newcommand{\circlednum}[1]{%
+    \tikz[baseline=(char.base)]{
+        \node[shape=circle, fill=myyellow, inner sep=1pt, outer sep=2pt] (char) {\textcolor{black}{#1}};
+    }%
+}
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+
+\begin{frame}
+  \maketitle
+\end{frame}
+
+\begin{frame}
+\frametitle{Logical Inference Problem}
+\vspace{1mm}
+After some hunting, \includegraphics[align=c, scale=0.018]{images/caveman.png} has found some plants (\includegraphics[align=c, scale=0.018]{images/fruit.png}, \includegraphics[align=c, scale=0.018]{images/rotten.png}) and \includegraphics[align=c, scale=0.018]{images/meat.png}.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/caveman_hunting_lion_4_3.png}
+\end{figure}
+However, he also encounters a hungry lion (\includegraphics[align=c, scale=0.018]{images/lion.png}).
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Logical Inference Problem}
+Based on his experience, he knows that:\\[2mm]
+\begin{enumerate}[label={\protect\circlednum{\arabic*}}, leftmargin=0.95cm]
+    \item \includegraphics[align=c, scale=0.018]{images/caveman.png} is a human, and \includegraphics[align=c, scale=0.018]{images/lion.png} is a lion
+    \item \includegraphics[align=c, scale=0.018]{images/fruit.png} and \includegraphics[align=c, scale=0.018]{images/rotten.png} are plants, and \includegraphics[align=c, scale=0.018]{images/meat.png} is meat\\[2mm]
+    \item lions try to eat all meat, but not plants\\[2mm]
+    \item if two things try to eat the same thing, they will fight\\[2mm]
+    \item if a human fights a lion, the human will die\\[2mm]
+\end{enumerate}
+\\[2mm]
+This is called the \highlight{\textbf{knowledge base (KB)}}.
+\\[4mm]
+He wants to determine whether he will die if:\\[2mm]
+\begin{itemize}
+    \item[-] he tries to eat \includegraphics[align=c, scale=0.018]{images/fruit.png}
+    \item[-] he tries to eat \includegraphics[align=c, scale=0.018]{images/meat.png}
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\vspace{8cm}
+\begin{center}
+    
+\graytext{(a real conversation with ChatGTP, 2026)}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\frametitle{First-Order Logic (FOL)}
+We formalize the problem using \highlight{\textbf{first-order logic (FOL)}}. It consists of: \\[2mm]
+\begin{center}
+\begin{minipage}{0.4\textwidth}
+\centering
+\highlight{\textbf{syntax}}\\
+\graytext{the symbols used to represent statements}
+\end{minipage}%
+\begin{minipage}{0.4\textwidth}
+\centering
+\highlight{\textbf{semantics}}\\
+\graytext{the structures that give the symbols meaning}
+\end{minipage}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\frametitle{FOL Syntax: Building Expressions}
+The syntax consists of:
+\begin{itemize}
+\item[-] \highlight{\textbf{terms}} \\
+\graytext{references to objects in $\mathcal{D}$ (variables, constants, or functions of other terms)}
+\[x, y, \texttt{c1}, \texttt{c2}, \texttt{weapon}(\texttt{c1})\]
+\begin{itemize}
+    \item[-] \highlightc{myyellow!60}{\textbf{variables}}: $x, y, z, \dots$ \\
+    \graytext{placeholders for objects}
+    \item[-] \highlightc{myyellow!60}{\textbf{functions}}: $\texttt{weapon}(\cdot), \dots$ \\
+    \graytext{maps objects to other objects}
+    \item[-] \highlightc{myyellow!60}{\textbf{constants}}: $\texttt{caveman}, \texttt{c1}, \texttt{c2}, \dots$ \\
+    \graytext{specific named objects (caveman, lion, apple, etc.)}
+\end{itemize}
+\item[-] \highlight{\textbf{predicates}} \\
+\graytext{maps zero or more terms to \texttt{true}/\texttt{false}}
+\[\texttt{human}(\cdot), \texttt{lion}(\cdot), \texttt{meat}(\cdot), \texttt{eats}(\cdot, \cdot), \texttt{fights}(\cdot, \cdot)\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+An expression in FOL is called a formula. A formula can be built up recursively: \\[4mm]
+\begin{itemize}
+\item[-] \highlight{\textbf{atomic formula}}: \\
+\graytext{a predicate of terms}\\
+\graytext{ $\texttt{predicate}(\texttt{term}_1, \dots, \texttt{term}_n)$}
+\[\texttt{eats}(\texttt{c2}, \texttt{weapon}(\texttt{c1})), \quad \texttt{human}(\texttt{caveman}), \quad \texttt{lion}(\texttt{c1})\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{FOL Syntax: Formulae}
+\begin{itemize}
+\item[-]\highlight{\textbf{formula}} \\
+\graytext{built from atomic formula or other formula}
+\\~\\
+\begin{tabular}{ll}
+\highlightc{myyellow!60}{\textbf{negation}} & $\neg f$ \\[0.3cm]
+\highlightc{myyellow!60}{\textbf{conjunction}} & $f_1 \wedge f_2$ \\[0.3cm]
+\highlightc{myyellow!60}{\textbf{disjunction}} & $f_1 \vee f_2$ \\[0.3cm]
+\highlightc{myyellow!60}{\textbf{implication}} & $f_1 \rightarrow f_2$ \\[0.3cm]
+\highlightc{myyellow!60}{\textbf{existential}} & $\exists x \, f$ \\[0.3cm]
+\highlightc{myyellow!60}{\textbf{universal}} & $\forall x \, f$
+\end{tabular}
+\end{itemize}\\[2mm]
+A variable is considered \textit{free} if it is not bound by an existential ($\exists$) or universal ($\forall$) quantifier. A sentence is a formual with only bound variables.
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Representing Knowledge in FOL}
+We can now translate the KB into FOL: \\[4mm]
+\begin{itemize}
+    \item[-] \includegraphics[align=c, scale=0.018]{images/caveman.png} is a human, and \includegraphics[align=c, scale=0.018]{images/lion.png} is a lion
+    \[\texttt{human}(\texttt{c0})\]
+    \[\texttt{lion}(\texttt{c1})\]
+    
+    \item[-] \includegraphics[align=c, scale=0.018]{images/fruit.png} and \includegraphics[align=c, scale=0.018]{images/rotten.png} are plants, and \includegraphics[align=c, scale=0.018]{images/meat.png} is meat
+    \[\texttt{plant}(\texttt{c2})\]
+    \[\texttt{plant}(\texttt{c3})\]
+    \[\texttt{meat}(\texttt{c4})\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Representing Knowledge in FOL}
+\begin{itemize}
+    \item[-] lions try to eat all meat, but not plants
+    \[\forall x \forall y \,(\texttt{lion}(x) \wedge \texttt{meat}(y) \rightarrow \texttt{eats}(y,x))\]
+    \[\forall x \forall y \,(\texttt{lion}(x) \wedge \texttt{plant}(y) \rightarrow \neg \texttt{eats}(y,x))\]
+    
+    \item[-] if two things try to eat the same thing, they fight
+    \[\forall x \forall y \,(\exists z \, \texttt{eats}(z,x) \wedge \texttt{eats}(z,y) \rightarrow \texttt{fights}(x,y))\]
+    \[\forall x \forall y \,(\texttt{fights}(x,y) \rightarrow \texttt{fights}(y,x))\]
+
+        \item[-] if a human fights a lion, the human dies
+    \[\forall x \forall y \,(\texttt{human}(x) \wedge \texttt{lion}(y) \wedge \texttt{fights}(y,x) \rightarrow \texttt{dies}(x))\]
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}
+\frametitle{FOL Semantics}
+The meaning of these formulae comes from the semantics:
+\begin{itemize}
+\item[-] \highlight{\textbf{structure}} $\mathcal{S}$ \\
+\graytext{defines the meaning of functions and predicates}
+\begin{enumerate}[label={\protect\circlednum{\arabic*}}]
+    \item \highlightc{myyellow!60}{\textbf{domain}} $\mathcal{D}$\\
+    \graytext{the set of objects we can talk about}
+\end{enumerate}
+\end{itemize}
+    \[\mathcal{D} = \bigg\{\text{\includegraphics[align=c, scale=0.018]{images/caveman.png}, \includegraphics[align=c, scale=0.018]{images/lion.png}, \includegraphics[align=c, scale=0.018]{images/meat.png}, \includegraphics[align=c, scale=0.018]{images/fruit.png}, \includegraphics[align=c, scale=0.018]{images/rotten.png}, \dots}\bigg\}\]
+\begin{itemize}
+\begin{enumerate}[label={\protect\circlednum{\arabic*}}]
+\setcounter{enumi}{1}
+\item \highlightc{myyellow!60}{\textbf{function interpretations}} $\texttt{f}^{\mathcal{S}}: \mathcal{D}^{k} \rightarrow \mathcal{D}$\\
+    \graytext{maps objects to objects}
+\end{enumerate}
+\end{itemize}
+    \[\texttt{weapon}^{\mathcal{S}}(\includegraphics[align=c, scale=0.018]{images/caveman.png}) = \includegraphics[align=c, scale=0.018]{images/caveman.png}\]
+\begin{itemize}
+\begin{enumerate}[label={\protect\circlednum{\arabic*}}]
+\setcounter{enumi}{2}
+    \item \highlightc{myyellow!60}{\textbf{predicate interpretations}} $\texttt{P}^{\mathcal{S}}: \mathcal{D}^{k} \rightarrow \lbrace \texttt{true}, \texttt{false}\rbrace$ \\
+    \graytext{maps objects to binary values}
+\end{enumerate}
+\end{itemize}
+    \[\texttt{eats}^{\mathcal{S}} = \left\{(\includegraphics[align=c, scale=0.018]{images/fruit.png}, \includegraphics[align=c, scale=0.018]{images/caveman.png}), ...\right\}\]
+\end{frame}
+
+\begin{frame}
+\frametitle{FOL Semantics}
+\begin{itemize}
+    \item[-] \highlight{\textbf{variable assigner}} $\sigma$ \\
+    \graytext{assigns each variable a value from the domain of discourse}
+\begin{align*}
+\sigma(x) &=  \includegraphics[align=c, scale=0.018]{images/lion.png} \\
+\sigma(y) &= \includegraphics[align=c, scale=0.018]{images/fruit.png} \\
+\sigma(z) &= \includegraphics[align=c, scale=0.018]{images/meat.png}
+\end{align*}
+\graytext{it can be used to evaluate any term using the distributive property}
+\end{itemize}
+\[\sigma(\texttt{f3}\left(\texttt{f1}(x, y), \texttt{f2}(z))\right) = \texttt{f3}^{\mathcal{S}}\left(\texttt{f1}^{\mathcal{S}}(\sigma(x), \sigma(y)),\texttt{f2}^{\mathcal{S}}(\sigma(z))\right)\]
+\\
+If a formula, $f$ is satisfied under a structure $\mathcal{S}$ and variable assigner $\sigma$, we write $\mathcal{S} \vDash f[\sigma]$ (otherwise, we write $\mathcal{S} \not\vDash f[\sigma]$).
+\end{frame}
+% ─────────────────────────────────────────────
+%  Clausal Normal Form
+% ─────────────────────────────────────────────
+
+\begin{frame}
+\begin{center}
+    \Large \highlight{\textbf{clausal form}} \\[1mm]
+    \large\color{gray} a standardized form for a knowledge base
+\end{center}    
+\end{frame}
+
+\begin{frame}
+\frametitle{Clausal Normal Form}
+To apply resolution, the KB must be in \highlight{\textbf{clausal normal form (CNF)}}:
+\\[4mm]
+\begin{itemize}
+    \item[-] \highlightc{myyellow!60}{\textbf{literal}}\\
+    \graytext{any atomic formula $f$, or its negation $\neg f$}
+    \[{\texttt{lion}(x)}, \quad \neg\texttt{eats}(y, x)\]
+    \item[-] \highlightc{myyellow!60}{\textbf{clause}}\\
+    \graytext{a disjunction of literals}
+    \[\neg\texttt{lion}(x) \vee \neg\texttt{meat}(y) \vee \texttt{eats}(y,x)\]
+    \item[-] \highlightc{myyellow!60}{\textbf{clausal theory}}\\
+    \grytext{a conjunction of clauses}
+    \[c_1 \wedge c_2 \wedge \cdots \wedge c_m\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Converting to Clausal Form}
+\begin{thmboxtop}
+    \highlight{\textbf{converting to clausal form}} \\
+    \graytext{a simple process to convert any FOL formula to CNF}
+    \begin{enumerate}[label={\protect\circlednum{\arabic*}}, leftmargin=0.95cm]
+    \item eliminate $\rightarrow$
+    \[A \rightarrow B \;\equiv\; \neg A \vee B\]
+    \item move $\neg$ inward
+    \begin{align*}
+        \neg(A \vee B) &\equiv \neg A \wedge \neg B \\
+        \neg\forall x A &\equiv \exists x \neg A\\
+        \neg\exists x A &\equiv \forall x \neg A \\
+        \neg\neg A &\equiv A
+    \end{align*}
+    \item distinguish bound variables
+        \[(\forall x A) \wedge (\forall xB) \equiv (\forall x A) \wedge (\forall y B)\]
+\end{enumerate}
+\end{thmboxtop}
+\end{frame}
+\begin{frame}
+\frametitle{Converting to Clausal Form}
+\begin{thmboxside}
+\begin{enumerate}[label={\protect\circlednum{\arabic*}}, leftmargin=0.95cm]
+    \setcounter{enumi}{3}
+    \item eliminate $\exists$
+        \[\exists x\,[\texttt{f}(x)] \;\equiv\; \texttt{f}(\texttt{c}), \quad \text{for a fresh constant } \texttt{c}\]
+    \[\forall x\,[\exists y\, \texttt{f}(y)] \;\equiv\; \forall x\,[\texttt{f}(\texttt{g}(x))], \quad \text{for a fresh function } \texttt{g}\]
+    \item move $\forall$ outward
+    \[\forall x\,[A(x) \wedge \forall y\, B(y)] \equiv \forall x\, \forall y\,[A(x) \wedge B(y)]\]
+    \item remove $\forall$
+    \[\forall x\, \forall y\, (A(x) \vee B(y)) \equiv A(x) \vee B(y)\]
+    \item distribute $\vee$ over $\wedge$
+    \[A \vee (B \wedge C) \;\equiv\; (A \vee B) \wedge (A \vee C)\]
+\end{enumerate}
+\end{thmboxside}
+\end{frame}
+
+\begin{frame}
+\frametitle{Converting to Clausal Form}
+\begin{thmboxbot}
+\begin{enumerate}[label={\protect\circlednum{\arabic*}}, leftmargin=0.95cm]
+    \setcounter{enumi}{7}
+    \item flatten nested $\wedge$/$\vee$
+    \[(A \vee (B \vee C)) \equiv (A \vee B \vee C)\]
+    \item split on $\wedge$
+    \[A \wedge B \;\equiv\; A,\; B\]
+\end{enumerate}
+\end{thmboxbot}
+\end{frame}
+
+\begin{frame}
+\frametitle{Converting our KB to Clausal Form}
+We convert the example KB one formula at a time:
+\\[4mm]
+\begin{itemize}
+    \item[-] $\texttt{human}(\texttt{c0})$
+    \item[-] $\texttt{lion}(\texttt{c1})$
+    \item[-] $\texttt{plant}(\texttt{c2})$
+    \item[-] $\texttt{plant}(\texttt{c3})$
+    \item[-] $\texttt{meat}(\texttt{c4})$
+    \item[-] $\forall x \forall y\,(\texttt{lion}(x) \wedge \texttt{meat}(y) \rightarrow \texttt{eats}(y,x))$
+    \[\equiv\; \neg\texttt{lion}(x) \vee \neg\texttt{meat}(y) \vee \texttt{eats}(y,x)\]
+
+    \item[-] $\forall x \forall y\,(\texttt{lion}(x) \wedge \texttt{plant}(y) \rightarrow \neg\texttt{eats}(y,x))$
+    \[\equiv\; \neg\texttt{lion}(x) \vee \neg\texttt{plant}(y) \vee \neg\texttt{eats}(y,x)\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Converting our KB to Clausal Form}
+\begin{itemize}
+    \item[-] $\forall x \forall y\,(\exists z\;\texttt{eats}(z,x) \wedge \texttt{eats}(z,y) \rightarrow \texttt{fights}(x,y))$
+    \[\equiv\; \neg\texttt{eats}(z,x) \vee \neg\texttt{eats}(z,y) \vee \texttt{fights}(x,y)\]
+
+    \item[-] $\forall x \forall y\,(\texttt{fights}(x,y) \rightarrow \texttt{fights}(y,x))$
+    \[\equiv\; \neg\texttt{fights}(x,y) \vee \texttt{fights}(y,x)\]
+     \item[-] $\forall x \forall y\,(\texttt{human}(x) \wedge \texttt{lion}(y) \wedge \texttt{fights}(y,x) \rightarrow \texttt{dies}(x))$
+    \[\equiv\; \neg\texttt{human}(x) \vee \neg\texttt{lion}(y) \vee \neg\texttt{fights}(y,x) \vee \texttt{dies}(x)\]
+
+    \item[-] $\forall x\,(\neg\texttt{lion}(x) \vee \neg\texttt{human}(x))$
+    \[\equiv\; \neg\texttt{lion}(x) \vee \neg\texttt{human}(x)\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+Given two knowledge bases, $\Phi$ and $\Phi'$, there are three different possible relationships between them:
+\begin{center}
+\begin{tikzpicture}
+\node at (0,0) {\highlight{\textbf{logical consequence}}}
+\node at (0,-0.5) {\graytext{$\Phi$ implies $\Phi'$}}
+\node at (0,-1.5) {$\mathcal{S} \vDash \Phi \Rightarrow \mathcal{S} \vDash \Phi'$};
+
+\node at (4,0) {\highlight{\textbf{logical contradiction}}}
+\node at (4,-0.5) {\graytext{$\Phi$ contradicts $\Phi'$}}
+\node at (4,-1.5) {$\mathcal{S} \vDash \Phi \Rightarrow \mathcal{S} \not\vDash \Phi'$};
+
+\node at (8,0) {\highlight{\textbf{logical ambiguity}}}
+\node[text width=3cm, align=center] at (8,-0.7) {\graytext{$\Phi$ neither implies\\[-1mm]nor contradicts $\Phi'$}}
+\node at (8,-1.5) {$\mathcal{S} \vDash \Phi \not\Rightarrow \mathcal{S} \vDash \Phi', \mathcal{S} \not\vDash \Phi'$};
+
+\draw[thick] (-2,-2) -- (-2,-2.25) -- (6,-2.25) -- (6,-2);
+\draw[thick] (2,-2.25) -- (2,-3) node[below, smallgraytext, text width=5cm, align=center] {can be proven via syntax alone through an inference algorithm};
+
+\draw[thick] (6,-2.75) -- (6,-3) -- (10,-3) -- (10,-2.75);
+\draw[thick] (8,-3) -- (8, -3.5) node[below, smallgraytext, text width=4cm, align=center] {requires finding a structure in which $\Phi'$ is satisfied and another in which it is not};
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\graytext{$\Phi$ (the given knowledge base):}
+\begin{itemize}
+    \item[-] $\texttt{human}(\texttt{c0})$
+    \item[-] $\texttt{lion}(\texttt{c1})$
+    \item[-] $\texttt{plant}(\texttt{c2})$
+    \item[-] $\texttt{plant}(\texttt{c3})$
+    \item[-] $\texttt{meat}(\texttt{c4})$
+    \item[-] $\neg\texttt{lion}(x_1) \vee \neg\texttt{meat}(x_2) \vee \texttt{eats}(x_2, x_1)$
+    \item[-] $\neg\texttt{lion}(x_3) \vee \neg\texttt{plant}(x_4) \vee \neg\texttt{eats}(x_4, x_3)$
+    \item[-] $\neg\texttt{eats}(x_5, x_6) \vee \neg\texttt{eats}(x_5, x_7) \vee \texttt{fights}(x_6, x_7)$
+    \item[-] $\neg\texttt{fights}(x_8, x_9) \vee \texttt{fights}(x_9, x_8)$
+    \item[-] $\neg\texttt{human}(x_{10}) \vee \neg\texttt{lion}(x_{11}) \vee \neg\texttt{fights}(x_{11}, x_{10}) \vee \texttt{dies}(x_{10})$
+    \item[-] $\neg\texttt{lion}(x_{12}) \vee \neg\texttt{human}(x_{12})$
+\end{itemize}
+\graytext{$\Phi_1'$ (a logically ambiguity):}\vspace{-1mm} 
+\begin{itemize}
+    \item[-] $\neg \texttt{eats}(\texttt{c2}, \texttt{c0}) \vee \texttt{dies}(\texttt{c0})$
+\end{itemize}
+\graytext{$\Phi_2'$ (a logical consequence):}\vspace{-1mm}
+\begin{itemize}
+    \item[-] $\neg \texttt{eats}(\texttt{c4}, \texttt{c0}) \vee \texttt{dies}(\texttt{c0})$
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large \highlight{\textbf{contradictory structure formation}} \\[1mm]
+    \large\color{gray} forming contradictory structures to show logical ambiguity
+\end{center}    
+\end{frame}
+
+\begin{frame}
+\frametitle{Showing Logical Ambiguity: $\mathcal{S}_1 \vDash \Phi_1$ and $\mathcal{S}_1 \vDash \Phi_2$}
+\graytext{$\mathcal{S}_{1}:$}\\
+\graytext{constant interpretations:}
+\begin{align*}
+\texttt{c0}^{\mathcal{S}_1} &= \includegraphics[align=c, scale=0.018]{images/caveman.png} \hspace{0.5\quadwidth} &
+\texttt{c1}^{\mathcal{S}_1} &= \includegraphics[align=c, scale=0.018]{images/lion.png} \hspace{0.5\quadwidth} &
+\texttt{c2}^{\mathcal{S}_1} &= \includegraphics[align=c, scale=0.018]{images/fruit.png} \hspace{0.5\quadwidth} &
+\texttt{c3}^{\mathcal{S}_1} &= \includegraphics[align=c, scale=0.018]{images/rotten.png} \hspace{0.5\quadwidth} &
+\texttt{c4}^{\mathcal{S}_1} &= \includegraphics[align=c, scale=0.018]{images/meat.png}
+\end{align*}
+\graytext{predicate interpretations:}
+\begin{align*}
+\texttt{human}^{\mathcal{S}_1} = \left\lbrace \langle \includegraphics[align=c, scale=0.018]{images/caveman.png} \rangle \right\rbrace \quad
+\texttt{lion}^{\mathcal{S}_1} = \left\lbrace \langle \includegraphics[align=c, scale=0.018]{images/lion.png} \rangle \right\rbrace \quad 
+\texttt{plant}^{\mathcal{S}_1} = \left\lbrace \langle \includegraphics[align=c, scale=0.018]{images/fruit.png} \rangle \langle \includegraphics[align=c, scale=0.018]{images/rotten.png} \rangle\right\rbrace \\
+\texttt{meat}^{\mathcal{S}_1} = \left\lbrace \langle \includegraphics[align=c, scale=0.018]{images/meat.png} \rangle \right\rbrace \\
+\texttt{eats}^{\mathcal{S}_1} = \left\lbrace\langle\includegraphics[align=c, scale=0.018]{images/fruit.png},\,\includegraphics[align=c, scale=0.018]{images/caveman.png}\rangle, \langle\includegraphics[align=c, scale=0.018]{images/meat.png},\,\includegraphics[align=c, scale=0.018]{images/caveman.png}\rangle, \langle\includegraphics[align=c, scale=0.018]{images/meat.png},\,\includegraphics[align=c, scale=0.018]{images/lion.png}\rangle\right\rbrace\\[2mm]
+\texttt{fights}^{\mathcal{S}_1} = \left\lbrace\langle\includegraphics[align=c, scale=0.018]{images/caveman.png},\,\includegraphics[align=c, scale=0.018]{images/lion.png}\rangle, \langle\includegraphics[align=c, scale=0.018]{images/lion.png},\,\includegraphics[align=c, scale=0.018]{images/caveman.png}\rangle\right\rbrace\\[2mm]
+\texttt{dies}^{\mathcal{S}_1} = \left\lbrace\langle\includegraphics[align=c, scale=0.018]{images/caveman.png}\rangle\right\rbrace
+\end{align*}
+\begin{center}
+\graytext{(a structure in which \includegraphics[align=c, scale=0.018]{images/caveman.png} tries to eat \includegraphics[align=c, scale=0.018]{images/fruit.png} and dies)}
+\end{center}
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Showing Logical Ambiguity: $\mathcal{S}_2 \vDash \Phi_1$ and $\mathcal{S}_2 \not\vDash \Phi_2$}
+\graytext{$\mathcal{S}_2:$}\\
+\graytext{constant interpretations:}
+\begin{align*}
+\texttt{c0}^{\mathcal{S}_2} &= \includegraphics[align=c, scale=0.018]{images/caveman.png} \hspace{0.5\quadwidth} &
+\texttt{c1}^{\mathcal{S}_2} &= \includegraphics[align=c, scale=0.018]{images/lion.png} \hspace{0.5\quadwidth} &
+\texttt{c2}^{\mathcal{S}_2} &= \includegraphics[align=c, scale=0.018]{images/fruit.png} \hspace{0.5\quadwidth} &
+\texttt{c3}^{\mathcal{S}_2} &= \includegraphics[align=c, scale=0.018]{images/rotten.png} \hspace{0.5\quadwidth} &
+\texttt{c4}^{\mathcal{S}_2} &= \includegraphics[align=c, scale=0.018]{images/meat.png}
+\end{align*}
+\graytext{predicate interpretations:}
+\begin{align*}
+\texttt{human}^{\mathcal{S}_2} = \left\lbrace \langle \includegraphics[align=c, scale=0.018]{images/caveman.png} \rangle \right\rbrace \quad
+\texttt{lion}^{\mathcal{S}_2} = \left\lbrace \langle \includegraphics[align=c, scale=0.018]{images/lion.png} \rangle \right\rbrace \quad
+\texttt{plant}^{\mathcal{S}_2} = \left\lbrace \langle \includegraphics[align=c, scale=0.018]{images/fruit.png} \rangle \langle \includegraphics[align=c, scale=0.018]{images/rotten.png} \rangle\right\rbrace \\
+\texttt{meat}^{\mathcal{S}_2} = \left\lbrace \langle \includegraphics[align=c, scale=0.018]{images/meat.png} \rangle \right\rbrace \\
+\texttt{eats}^{\mathcal{S}_2} = \left\lbrace\langle\includegraphics[align=c, scale=0.018]{images/fruit.png},\,\includegraphics[align=c, scale=0.018]{images/caveman.png}\rangle, \langle\includegraphics[align=c, scale=0.018]{images/meat.png},\,\includegraphics[align=c, scale=0.018]{images/lion.png}\rangle\right\rbrace\\[2mm]
+\texttt{fights}^{\mathcal{S}_2} = \left\lbrace\right\rbrace\\[2mm]
+\texttt{dies}^{\mathcal{S}_2} = \left\lbrace\right\rbrace
+\end{align*}
+\begin{center}
+\graytext{(a structure in which \includegraphics[align=c, scale=0.018]{images/caveman.png} eats \includegraphics[align=c, scale=0.018]{images/fruit.png} and does not die)}
+\end{center}
+\end{frame}
+
+
+% ─────────────────────────────────────────────
+%  Resolution
+% ─────────────────────────────────────────────
+
+
+\begin{frame}
+\begin{center}
+    \Large \highlight{\textbf{resolution}} \\[1mm]
+    \large\color{gray} an inference rule for knowledge bases in clausal form
+\end{center}    
+\end{frame}
+
+\begin{frame}
+\frametitle{Resolution}
+\begin{thmbox}
+Given two clauses containing complementary literals,
+\[l_1 \vee \cdots \vee l_k \vee \highlight{P} \qquad \text{and} \qquad \highlight{\neg P} \vee m_1 \vee \cdots \vee m_j\]
+we can \textit{resolve} them to produce the \highlightc{myyellow!60}{\textbf{resolvent}}:
+\[l_1 \vee \cdots \vee l_k \vee m_1 \vee \cdots \vee m_j\]    
+\end{thmbox}
+\end{frame}
+
+\begin{frame}
+\frametitle{Resolution by Refutation}
+\begin{thmbox}
+\highlight{\textbf{resolution by refutation}}\\
+\graytext{to prove that a query is a logical consequence of the knowledge base}
+\begin{enumerate}[label={\protect\circlednum{\arabic*}}, leftmargin=0.95cm]
+    \item \highlightc{myyellow!60}{\textbf{negate the query and add to KB}}\\
+    \graytext{negate the query $q$ to form $\neg q$, and add this negated clause to the knowledge base}
+    \item \highlightc{myyellow!60}{\textbf{apply the resolution rule}}\\
+    \graytext{repeatedly apply the resolution rule to pairs of clauses in the knowledge base to derive new clauses}
+    \item \highlightc{myyellow!60}{\textbf{derive the empty clause}}\\
+    \graytext{if the empty clause is derived, a contradiction has been reached, confirming that $q$ is a logical consequence of the knowledge base}
+\end{enumerate}
+\end{thmbox}
+\end{frame}
+
+\begin{frame}
+\frametitle{Unification}
+Sometimes we will require \highlight{\textbf{unification}} to match literals with variables.
+\\[4mm]
+\begin{itemize}
+    \item[-] \highlightc{myyellow!60}{\textbf{substitution}} $\delta$: a set of equations $\{v_1 = t_1, \dots, v_n = t_n\}$\\
+    \graytext{replaces variables with terms}
+    \[f = \texttt{P}(x, \texttt{g}(y)), \quad \delta = \{x = \texttt{a}, y = \texttt{b}\}, \quad f\delta = \texttt{P}(\texttt{a}, \texttt{g}(\texttt{b}))\]
+
+    \item[-] \highlightc{myyellow!60}{\textbf{unifier}} of $c_1$ and $c_2$: a $\delta$ such that $c_1\delta \equiv c_2\delta$
+    \\[2mm]
+    \item[-] \highlightc{myyellow!60}{\textbf{most general unifier (MGU)}}: the smallest (least specific) unifier
+    \\[2mm]
+    \graytext{Start with $\delta = \{\}$ and build up by matching arguments left to right.}
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Resolution by Refutation: Example}
+We add the negation of the query ($\Phi'_2$) to the KB:
+\\[2mm]
+\begin{enumerate}[label={\textcolor{black!40}{(\arabic*)}}, leftmargin=0.95cm]
+    \setcounter{enumi}{11}
+    \item $\texttt{eats}(\texttt{c4}, \texttt{c0})$ \hfill \graytext{(caveman tries to eat meat)}
+    \item $\neg\texttt{dies}(\texttt{c0})$ \hfill \graytext{(negated query)}
+\end{enumerate}
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Resolution by Refutation: Proof}
+The knowledge base now looks like this: \\[2mm]
+\scalebox{1}{%
+\begin{minipage}{\textwidth}
+\begin{enumerate}[label={\textcolor{black!40}{(\arabic*)}}, leftmargin=0.95cm]
+    \item $\texttt{human}(\texttt{c0})$
+    \item $\texttt{lion}(\texttt{c1})$
+    \item $\texttt{plant}(\texttt{c2})$
+    \item $\texttt{plant}(\texttt{c3})$
+    \item $\texttt{meat}(\texttt{c4})$
+    \item $\neg\texttt{lion}(x_1) \vee \neg\texttt{meat}(x_2) \vee \texttt{eats}(x_2, x_1)$
+    \item $\neg\texttt{lion}(x_3) \vee \neg\texttt{plant}(x_4) \vee \neg\texttt{eats}(x_4, x_3)$
+    \item $\neg\texttt{eats}(x_5, x_6) \vee \neg\texttt{eats}(x_5, x_7) \vee \texttt{fights}(x_6, x_7)$
+    \item $\neg\texttt{fights}(x_8, x_9) \vee \texttt{fights}(x_9, x_8)$
+    \item $\neg\texttt{human}(x_{10}) \vee \neg\texttt{lion}(x_{11}) \vee \neg\texttt{fights}(x_{11}, x_{10}) \vee \texttt{dies}(x_{10})$
+    \item $\neg\texttt{lion}(x_{12}) \vee \neg\texttt{human}(x_{12})$
+    \item $\texttt{eats}(\texttt{c4}, \texttt{c0})$
+    \item $\neg\texttt{dies}(\texttt{c0})$
+\end{enumerate}
+\end{minipage}}
+\end{frame}
+
+\begin{frame}
+The resolution proof looks something like this:\\[2mm]
+\begin{enumerate}[label={\textcolor{black!40}{(\arabic*)}}, leftmargin=0.95cm, start=14]
+    \item $\neg\texttt{meat}(x_2) \vee \texttt{eats}(x_2, \texttt{c1})$ \hfill \textcolor{black!40}{$r[2,6]\lbrace x_1 = \texttt{c1} \rbrace$}
+    \item $\texttt{eats}(\texttt{c4}, \texttt{c1})$ \hfill \textcolor{black!40}{$r[5,14]\lbrace x_2 = \texttt{c4} \rbrace$}
+    \item $\neg\texttt{eats}(\texttt{c4}, x_7) \vee \texttt{fights}(\texttt{c0}, x_7)$ \hfill \textcolor{black!40}{$r[8,12]\lbrace x_5 = \texttt{c4},\, x_6 = \texttt{c0} \rbrace$}
+    \item $\texttt{fights}(\texttt{c0}, \texttt{c1})$ \hfill \textcolor{black!40}{$r[15,16]\lbrace x_7 = \texttt{c1} \rbrace$}
+    \item $\texttt{fights}(\texttt{c1}, \texttt{c0})$ \hfill \textcolor{black!40}{$r[9,17]\lbrace x_8 = \texttt{c0},\, x_9 = \texttt{c1} \rbrace$}
+    \item $\neg\texttt{lion}(x_{11}) \vee \neg\texttt{fights}(x_{11}, \texttt{c0}) \vee \texttt{dies}(\texttt{c0})$ \hfill \textcolor{black!40}{$r[1,10]\lbrace x_{10} = \texttt{c0} \rbrace$}
+    \item $\neg\texttt{fights}(\texttt{c1}, \texttt{c0}) \vee \texttt{dies}(\texttt{c0})$ \hfill \textcolor{black!40}{$r[2,19]\lbrace x_{11} = \texttt{c1} \rbrace$}
+    \item $\texttt{dies}(\texttt{c0})$ \hfill \textcolor{black!40}{$r[18,20]$}
+    \item $\varnothing$ \hfill \textcolor{black!40}{$r[13,21]$}
+\end{enumerate}
+\end{frame}
+
+
+\end{document}

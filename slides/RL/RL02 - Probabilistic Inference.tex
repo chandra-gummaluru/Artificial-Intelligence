@@ -1,0 +1,761 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+% title
+\title{Probabilistic Inference}
+\subtitle{Reinforcement Learning}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Reinforcement Learning]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+\begin{frame}
+  \maketitle
+\end{frame}
+
+
+\begin{frame}
+\includegraphics[align=c, scale=0.022]{images/caveman.png} has made it to \includegraphics[align=c, scale=0.016]{images/savannah.png} in search of food. Before venturing further, he wants to make sure there are no predators lurking nearby.
+\begin{center}
+\begin{minipage}{0.24\textwidth}
+    \centering
+    \highlight{\textbf{tracks}}\\[1mm]
+    \graytext{animals tracks \\[-1mm] on the ground}
+    \begin{figure}
+        \centering
+        \includegraphics[width=2.8cm]{images//bayes_prints.png}
+    \end{figure}
+\end{minipage}%
+\begin{minipage}{0.24\textwidth}
+    \centering
+    \highlight{\textbf{birds}}\\[1mm]
+    \graytext{birds chirping \\[-1mm] or silent}
+    \begin{figure}
+        \centering
+        \includegraphics[width=2.8cm]{images//bayes_birds.png}
+    \end{figure}
+\end{minipage}%
+\begin{minipage}{0.24\textwidth}
+    \centering
+    \highlight{\textbf{weather}}\\[1mm]
+    \graytext{affects both \\[-1mm] tracks and birds}
+    \begin{figure}
+        \centering
+        \includegraphics[width=2.8cm]{images//bayes_weather.png}
+    \end{figure}
+\end{minipage}%
+\begin{minipage}{0.24\textwidth}
+    \centering
+    \highlight{\textbf{time}}\\[1mm]
+    \graytext{affects \\[-1mm] birds}
+    \begin{figure}
+        \centering
+        \includegraphics[width=2.8cm]{images//bayes_time.png}
+    \end{figure}
+\end{minipage}
+\end{center}
+He looks around and makes a few observations.
+\end{frame}
+
+\begin{frame}
+\vspace{3mm}
+These factors can depend on each other in complex ways. One way is shown in the graph below:
+    \begin{figure}
+    \centering
+    
+    \begin{tikzpicture}[
+            auto,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            minimum size = 4mm
+        ]
+
+
+\imgnodefulltikz[defaultnode]{empty}{-1}{-2}{lion}{images/bayes_lion.png}{0.08};
+\imgnodefulltikz[defaultnode]{empty}{-3}{0}{birds}{images/bayes_birds.png}{0.12};
+\imgnodefulltikz[defaultnode]{empty}{1}{0}{prints}{images/bayes_prints.png}{0.32};
+\imgnodefulltikz[defaultnode]{empty}{2}{2}{weather}{images/bayes_weather.png}{0.12};
+\imgnodefulltikz[defaultnode]{empty}{-4}{2}{time}{images/bayes_time.png}{0.1};
+
+\node[left=5mm of birds, text width = 3cm, align=right] {\graytext{birds depend on}\\\graytext{time and weather}};
+\node[right=5mm of prints, text width = 3cm, align=left] {\graytext{prints depend on}\\\graytext{weather}};
+
+\node[left=5mm of weather, text width = 3cm, align=right] {\graytext{weather}};
+\node[right=5mm of time, text width = 3cm, align=left] {\graytext{time}};
+
+\node[below=2mm of lion, text width = 3cm, align=center] {\graytext{lion depends on}\\\graytext{birds and prints}};
+        
+\path[->] (birds) edge node {} (lion);
+\path[->] (prints) edge node {} (lion);
+\path[->] (weather) edge node {} (prints);
+\path[->] (time) edge node {} (birds);
+\path[->] (weather) edge node {} (birds);
+
+    \end{tikzpicture} 
+\end{figure}
+\vspace{-6mm}
+\begin{center}
+    \graytext{a graph showing possible dependence relationships between factors}
+\end{center}
+\end{frame}
+
+\begin{frame}{Bayesian Networks}
+\begin{thmboxtop}
+A \highlight{\textbf{Bayesian network}} is a directed, acyclic graph, $\mathcal{B}=(V,E)$, in which, each vertex represents a random variable and each edge encodes a conditional dependence relationship between variables.
+\\~\\
+A \highlight{\textbf{junction}} consists of three vertices, $X_1, X_2$, and $X_3$, connected by two edges, $e_{1}$ and $e_2$:
+    \begin{figure}
+        \centering
+        
+\begin{tikzpicture}[
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            minimum size = 4mm
+        ]
+
+        \node[state] (x1) {$X_1$};
+        \node[state] (x2) [right of=x1] {$X_2$};
+        \node[state] (x3) [right of=x2] {$X_3$};
+        
+        \path[<->,dashed] (x1) edge node {$e_1$} (x2);
+        \path[<->,dashed] (x2) edge node {$e_2$} (x3);
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+    \graytext{a junction network with $X_1$, $X_2$, and $X_3$; depending on the orientation of $e_1$ and $e_2$, three different types of junctions are possible}
+\end{center}
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}
+\vspace{-0.75mm}
+\begin{thmboxside}
+A \highlight{\textbf{causal chain}} is a junction of the following form:
+\begin{figure}
+    \centering
+\begin{tikzpicture}[
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            minimum size = 4mm
+        ]
+
+        \node[state] (x1) {$X_1$};
+        \node[state] (x2) [right of=x1] {$X_2$};
+        \node[state] (x3) [right of=x2] {$X_3$};
+        
+        \path[->] (x1) edge node {$e_1$} (x2);
+        \path[->] (x2) edge node {$e_2$} (x3);
+\end{tikzpicture}
+\end{figure}
+\vspace{-5.5mm}
+\begin{center}
+\graytext{in a causal chain, $X_1 \perp X_3 | X_2$}
+\end{center}
+A \highlight{\textbf{common cause}} is a junction of the form:
+\begin{figure}
+\centering
+\begin{tikzpicture}[
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            minimum size = 4mm
+        ]
+
+        \node[state] (x1) {$X_1$};
+        \node[state] (x2) [right of=x1] {$X_2$};
+        \node[state] (x3) [right of=x2] {$X_3$};
+        
+        \path[->] (x2) edge node[above] {$e_1$} (x1);
+        \path[->] (x2) edge node {$e_2$} (x3);
+\end{tikzpicture}
+\end{figure}
+\vspace{-5.5mm}
+\begin{center}
+\graytext{in a common cause, $X_1 \perp X_3 | X_2$}
+\end{center}
+A \highlight{\textbf{common effect}} is a junction of the form:
+\begin{figure}
+\centering
+\begin{tikzpicture}[
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            minimum size = 4mm
+        ]
+
+        \node[state] (x1) {$X_1$};
+        \node[state] (x2) [right of=x1] {$X_2$};
+        \node[state] (x3) [right of=x2] {$X_3$};
+        
+        \path[->] (x1) edge node[above] {$e_1$} (x2);
+        \path[->] (x3) edge node[above] {$e_2$} (x2);
+\end{tikzpicture}
+\end{figure}
+\vspace{-5.5mm}
+\begin{center}
+\graytext{in a common effect, $X_1 \not\perp X_3|X_2 \cup \textsf{des}(X_2)$}
+\end{center}
+\end{thmboxside}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxtop}
+Consider an arbitrary, \highlight{\text{undirected}} path, $p$, between any two variables, $X_1$ and $X_{|p|}$:
+    \[p = \left\langle (X_1, e_{1}, X_2), \dots, (X_{|p|-1}, e_{|p|-1}, X_{|p|})\right\rangle\]
+    \begin{figure}
+    \centering
+\begin{tikzpicture}[
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            minimum size = 4mm
+        ]
+
+        \node[state] (x1) {$X_1$};
+        \node[state] (x2) [right of=x1] {$X_2$};
+        \node[state] (x3) [right of=x2] {$X_3$};
+        \node[state] (x4) [right of=x3] {$X_4$};
+        \node[state] (x5) [right of=x4] {$X_5$};
+        
+        \path[->] (x1) edge node {$e_{1}$} (x2);
+        \path[->] (x3) edge node {$e_{2}$} (x2);
+        \path[->] (x3) edge node {$e_{3}$} (x4);
+        \path[->] (x5) edge node {$e_{4}$} (x4);
+        
+        \visible<3->{
+            \draw[rounded corners=4mm, dashed] (-1,-1) rectangle ++(6,2.25) node[below left] {$\mathcal{J}^{(2)}$};
+        }   
+        \visible<4->{
+            \draw[rounded corners=4mm, dashed] (1,-1) rectangle ++(6,2.25) node[below left] {$\mathcal{J}^{(3)}$};
+        }
+        \visible<5->{
+            \draw[rounded corners=4mm, dashed] (3,-1) rectangle ++(6,2.25) node[below left] {$\mathcal{J}^{(4)}$};
+        }
+\end{tikzpicture}
+\end{figure}
+Each undirected transition within $p$ describes a junction,
+    \[\mathcal{J}^{(n)} = \left(\lbrace X_{n-1}, X_n, X_{n+1} \rbrace, \lbrace e_{n-1}, e_{n} \rbrace \right),\]
+    where $n = 2, \dots, |p|-1$.
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxbot}
+A junction, $\mathcal{J} = \left(\lbrace X_1, X_2, X_3 \rbrace, \lbrace e_1, e_2 \rbrace\right)$ is \highlight{\textbf{blocked}} given $\mathcal{K} \subseteq V$ if $X_1$ and $X_3$ are independent given $\mathcal{K}$.
+\\~\\
+An undirected path,
+\[p = \left\langle \left(X_1, e_{1}, X_2\right), \dots, \left(X_{|p|-1}, e_{|p|-1,|p|}, X_{|p|}\right)\right\rangle,\]
+is \highlight{\textbf{blocked}} given $\mathcal{K} \subseteq \mathcal{V}$ if any of its junctions,
+\[\mathcal{J}^{(n)} = \left\lbrace (X_{n-1},X_{n},X_{n+1}),(e_{n-1},e_{n}) \right\rbrace,\]
+is blocked given $\mathcal{K}$.
+\\~\\
+Any two variables, $X_1$ and $X_2$, in a Bayesian network, $\mathcal{B} = (\mathcal{V}, \mathcal{E})$, are independent given $\mathcal{K} \subseteq \mathcal{V}$ if every undirected path is blocked.
+\end{thmboxbot}
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+Let $\mathcal{B} = (\mathcal{V}, \mathcal{E})$ be a Bayesian network with $\mathcal{V} = \lbrace X_1, \dots, X_{|\mathcal{V}|}\rbrace$.
+\\~\\
+Let $Q = \{Q_1, \dots, Q_{|Q|}\} \subseteq \mathcal{V}$ and
+$E = \{E_1, \dots, E_{|E|}\} \subseteq \mathcal{V}$ denote the sets of query and evidence variables, with $Q \cap E = \varnothing$.
+\\~\\
+It follows that:
+    \[\text{pr}(Q|E) \propto \sum_{\mathcal{V} \setminus (Q \cup E)}\left( p(X_1)\prod_{i \neq 1}p(X_i | \text{pts}(X_i))\right)\]
+\end{thmbox}
+\end{frame}
+
+\begin{frame}
+We can now formulate two approaches to computing $\textsf{pr}(Q|E)$: \\
+\begin{center}
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlight{\textbf{analytic}} \\
+\graytext{using variable elimination}
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlight{\textbf{empirical}} \\
+\graytext{using sampling}
+\end{minipage}
+\end{center}
+\end{frame}
+
+
+\begin{frame}
+\vspace{3mm}
+Let us consider computing $\textsf{pr}(L=1|P=1)$, i.e., the probability that there is a lion given that we observed footprints.
+    \begin{figure}
+    \centering
+    
+    \begin{tikzpicture}[
+            auto,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            minimum size = 4mm
+        ]
+
+
+\imgnodefulltikz[defaultnode]{empty}{-1}{-2}{lion}{images/bayes_lion.png}{0.08};
+\imgnodefulltikz[defaultnode]{empty}{-3}{0}{birds}{images/bayes_birds.png}{0.12};
+\imgnodefulltikz[defaultnode]{empty}{1}{0}{prints}{images/bayes_prints.png}{0.32};
+\imgnodefulltikz[defaultnode]{empty}{2}{2}{weather}{images/bayes_weather.png}{0.12};
+\imgnodefulltikz[defaultnode]{empty}{-4}{2}{time}{images/bayes_time.png}{0.1};
+
+\node[fill=white, fill opacity=0.85, circle, minimum size=10mm, draw=black, semithick] at (-1,-2) {$L$};
+\node[fill=white, fill opacity=0.85, circle, minimum size=10mm, draw=black, semithick] at (-3,0) {$B$};
+\node[fill=white, fill opacity=0.85, circle, minimum size=10mm, draw=black, semithick] at (1,0) {$P$};
+\node[fill=white, fill opacity=0.85, circle, minimum size=10mm, draw=black, semithick] at (2,2) {$W$};
+\node[fill=white, fill opacity=0.85, circle, minimum size=10mm, draw=black, semithick] at (-4,2) {$T$};
+
+\node[left=5mm of birds, text width = 3cm, align=right] {\graytext{$p(B|W,T)$}};
+\node[right=5mm of prints, text width = 3cm, align=left] {\graytext{$p(P|W)$}};
+
+\node[left=5mm of weather, text width = 3cm, align=right] {\graytext{$p(W)$}};
+\node[right=5mm of time, text width = 3cm, align=left] {\graytext{$p(T)$}};
+
+\node[below=2mm of lion, text width = 3cm, align=center] {\graytext{$p(L|B,P)$}};
+        
+\path[->] (birds) edge node {} (lion);
+\path[->] (prints) edge node {} (lion);
+\path[->] (weather) edge node {} (prints);
+\path[->] (time) edge node {} (birds);
+\path[->] (weather) edge node {} (birds);
+
+    \end{tikzpicture} 
+\end{figure}
+\vspace{-6mm}
+\begin{center}
+    \graytext{a graph showing some factors}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\small
+
+% Row 1: p(T) and p(W)
+\begin{tabular}{cc}
+\begin{tabular}{|c|}
+\hline
+$p(T\!=\!1)$ \\
+\hline
+$0.5$ \\
+\hline
+\end{tabular}
+&
+\begin{tabular}{|c|}
+\hline
+$p(W\!=\!1)$ \\
+\hline
+$0.3$ \\
+\hline
+\end{tabular}
+\end{tabular}
+
+\vspace{3mm}
+
+% Row 2: p(P|W) and p(B|T,W)
+\begin{tabular}{cc}
+\begin{tabular}{|c|c|}
+\hline
+$W$ & $p(P\!=\!1|W)$ \\
+\hline
+$1$ & $0.3$ \\
+$0$ & $0.8$ \\
+\hline
+\end{tabular}
+&
+\begin{tabular}{|c|c|c|}
+\hline
+$T$ & $W$ & $p(B\!=\!1|T,W)$ \\
+\hline
+$1$ & $1$ & $0.1$ \\
+$1$ & $0$ & $0.8$ \\
+$0$ & $1$ & $0.2$ \\
+$0$ & $0$ & $0.6$ \\
+\hline
+\end{tabular}
+\end{tabular}
+
+\vspace{3mm}
+
+% Row 3: p(L|B,P)
+\begin{tabular}{|c|c|c|}
+\hline
+$B$ & $P$ & $p(L\!=\!1|B,P)$ \\
+\hline
+$1$ & $1$ & $0.9$ \\
+$1$ & $0$ & $0.7$ \\
+$0$ & $1$ & $0.6$ \\
+$0$ & $0$ & $0.1$ \\
+\hline
+\end{tabular}
+
+\end{center}
+\end{frame}
+
+\begin{frame}
+  \begin{proofbox}
+    \highlight{\textbf{probabilistic inference (analytic)}}:
+    \begin{enumerate}
+      \item \highlightc{myyellow!60}{\textbf{sample all variables}} \\
+            \graytext{compute $\textsf{pr}(Q,E)$ using the analytic expression}
+            \[\text{pr}(Q,E) = \sum_{\mathcal{V} \setminus (Q \cup E)}\left( p(X_1)\prod_{i \neq 1}p(X_i | \text{pts}(X_i))\right)\]
+            \graytext{the summation can take place in any order, but some orders might be easier than others}
+
+      \item \highlightc{myyellow!60}{\textbf{normalize}} \\
+            \graytext{find $\textsf{pr}(Q|E)$ using Bayes' theorem}
+            \[\textsf{pr}(Q|E) = \textsf{pr}(Q,E) / \sum_{Q}\textsf{pr}(Q,E)\]
+    \end{enumerate}
+
+  \end{proofbox}
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+
+\begin{frame}
+Analyzing conditional independence (via the Bayesian network) can make the computation far easier.
+\\~\\
+Suppose instead we want to compute $\textsf{pr}(L=1 \mid B=1, P=1)$:
+\begin{align*}
+\text{pr}(L=1|B=1,P=1) &\propto \sum_{W,T}p(W)\,p(T)\,p(B=1|W,T) \\
+&\phantom{{}\propto{}} \cdot\, p(P=1|W)\,p(L=1|B=1,P=1)
+\end{align*}
+\end{frame}
+
+\begin{frame}
+    However, since $L$ is independent of $T$ and $W$ given $B$ and $P$, we can instead compute the quantity $\textsf{pr}(L=1|B=1,P=1, T=1, W=1)$:
+\begin{align*}
+\text{pr}(L=1|B=1,P=1,T=1,W=1) &\propto p(W=1)\,p(T=1) \\
+&\phantom{{}\propto{}} \cdot\, p(B=1|W=1,T=1) \\
+&\phantom{{}\propto{}} \cdot\, p(P=1|W=1) \\
+&\phantom{{}\propto{}} \cdot\, p(L=1|B=1,P=1)
+\end{align*}
+\begin{center}
+    \graytext{fewer variables to sum over (none in this case)}
+\end{center}
+\end{frame}
+
+\begin{frame}{Variable Elimination}
+When performing the analytic approach, the order in which the variables are summed can affect the complexity.
+\begin{thmbox}
+The \highlight{\textbf{elimination width}} of an ordering is the size of the largest factor produced; the \highlight{\textbf{tree width}} is the minimum over all orderings.
+\end{thmbox}
+Finding the tree width (and hence the optimal ordering) is NP-hard.
+\end{frame}
+
+
+\begin{frame}
+Heuristics are often used in practice.
+\begin{center}
+\begin{tikzpicture}[auto, semithick]
+    \tikzstyle{every state}=[draw=black, thick, fill=white, minimum size=7mm]
+
+    \node[state] (T) at (-4, 2)  {$T$};
+    \node[state] (W) at ( 2, 2)  {$W$};
+    \node[state] (B) at (-3, 0)  {$B$};
+    \node[state] (P) at ( 1, 0)  {$P$};
+    \node[state] (L) at (-1,-2)  {$L$};
+
+    \path[->] (T) edge (B);
+    \path[->] (W) edge (B);
+    \path[->] (W) edge (P);
+    \path[->] (B) edge (L);
+    \path[->] (P) edge (L);
+
+    \node[above=1mm of T, mygray] {\small 1st};
+    \node[above=1mm of W, mygray] {\small 2nd};
+    \node[above=1mm of P, mygray] {\small 3rd};
+    \node[left =1mm of B, mygray] {\small 4th};
+
+\end{tikzpicture}
+\end{center}
+\begin{center}
+        \graytext{eliminating $T, W, P, B$}\\[1mm]
+        \graytext{largest factor: $f(B,W,T)$}\\[1mm]
+        \graytext{width $= 3$}
+\end{center}
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}{Appendix (Proofs)}
+\begin{center}
+    \Large \highlight{\textbf{appendix}}\\[1mm]
+    \normalsize \color{gray} (proofs)
+\end{center}
+    
+\end{frame}
+
+\begin{frame}
+  \begin{proofbox}
+    \highlight{\textbf{probabilistic inference (empirical)}}:
+    \begin{enumerate}
+      \item \highlightc{myyellow!60}{\textbf{sort the network}} \\
+      \graytext{perform a topological sort of the network}
+      \item \highlightc{myyellow!60}{\textbf{generate samples}} \\
+            \graytext{generate samples of each variable in topological order using the relevant conditional probability table}
+      \item \highlightc{myyellow!60}{\textbf{estimate}} \\
+            \graytext{estimate $\textsf{pr}(Q|E)$ using sample frequencies}
+            \[
+            \textsf{pr}(Q|E) \approx 
+            \frac{\#\text{ samples matching } (Q,E)}
+                 {\#\text{ samples matching } E}
+            \]
+    \end{enumerate}
+  \end{proofbox}
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+
+\begin{frame}
+\begin{thmbox}
+Let $\mathcal{B} = (\mathcal{V}, \mathcal{E})$ be a Bayesian network with $\mathcal{V} = \lbrace X_1, \dots, X_{|\mathcal{V}|}\rbrace$.
+\\~\\
+Let $Q = \{Q_1, \dots, Q_{|Q|}\} \subseteq \mathcal{V}$ and
+$E = \{E_1, \dots, E_{|E|}\} \subseteq \mathcal{V}$ denote the sets of query and evidence variables, with $Q \cap E = \varnothing$.
+\\~\\
+It follows that:
+    \[\text{pr}(Q|E) \propto \sum_{\mathcal{V} \setminus (Q \cup E)}\left( p(X_1)\prod_{i \neq 1}p(X_i | \text{pts}(X_i))\right)\]
+\end{thmbox}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxtop}
+    Using basic probability rules, we can rewrite
+\begin{align*}
+\textsf{pr}( Q\mid E)
+&= \frac{\textsf{pr}( Q, E)}{\textsf{pr}( E)} \\
+&= \frac{\sum_{\mathcal{V}\setminus( Q\cup E)} p(X_1,\dots,X_{|\mathcal{V}|})}
+       {\sum_{\mathcal{V}\setminus E} p(X_1,\dots,X_{|\mathcal{V}|})}.
+\end{align*}
+
+Since the denominator is a normalization constant (for fixed $ E$), we only need the numerator:
+\[\textsf{pr}( Q\mid E) \propto \sum_{\mathcal{V}\setminus( Q\cup E)} p(X_1,\dots,X_{|\mathcal{V}|})\]
+
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxside}
+Any joint distribution factorizes as
+\[
+p(X_1,\dots,X_{|\mathcal{V}|})
+= p(X_1)\prod_{i=2}^{|\mathcal{V}|} p(X_i \mid X_1,\dots,X_{i-1}),
+\]
+For any variable, $X \in \mathcal{V}$, it can be shown that $X$ is independent of of $X$'s non-descendants, $\mathcal{V} \setminus \text{des}(X)$, given $X$'s parents, $\text{pts}(X)$.
+    \begin{figure}
+        \centering
+        \begin{tikzpicture}[
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            thick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            minimum size = 4mm
+        ]
+        
+        \node[state] (x2) {$\text{pt}(X)$};
+        
+        \node[state] (x3) [right of=x2] {$X$};
+        
+        \node[state] (x1)[above left of=x2] {$Z_1$};
+
+        \node[state] (x4)[below left of=x2] {$Z_2$};  
+        
+        \node[state] (x5)[right of=x3] {$\text{ch}(X)$};
+        
+        \node[state] (x6)[above right of=x5] {$Z_3$};
+        
+        \node[state] (x7)[below right of=x5] {$Y$};
+        
+        \node[state] (x8)[right of=x7] {$Z_4$};
+        
+        
+        \path[->] (x1) edge node {$e_1$} (x2);
+        \path[->] (x2) edge node {$e_2$} (x4);
+        \path[->] (x2) edge node {$e$} (x3);
+        \path[->] (x3) edge node [above] {$e'$} (x5);
+        \path[->] (x6) edge node {$e_3$} (x5);
+        \path[->] (x5) edge node {$e_4$} (x7);
+        \path[->] (x8) edge node {$e_5$} (x7);
+
+\end{tikzpicture}
+\graytext{$Z_1, \dots Z_4$ are the four types of non-descendants of $X$}
+\end{figure} 
+\end{thmboxside}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxside}
+Using this fact, it follows that:
+\[
+p(X_1,\dots,X_{|\mathcal{V}|})
+= p(X_1)\prod_{i=2}^{|\mathcal{V}|} p(X_i \mid \text{pts}(X_i)).
+\]
+This is because:
+\begin{itemize}
+    \item<3-> at least one variable will be an orphan (i.e., have no parents)
+    \item<4-> no variable is both ancestor and descendant of another
+\end{itemize}
+This allows us to topologically sort the variables.
+\end{thmboxside}
+    
+\end{frame}
+
+
+\begin{frame}
+\begin{thmboxbot}
+We can label $X_1, \dots, X_{|\mathcal{V}|}$ so that if $X_j$ is a descendant of $X_i$, then for any $j > i$, we have:
+\[\text{pts}(X_i) \subseteq \lbrace X_1, \dots, X_{i-1} \rbrace \text{ and } X_1, \dots, X_{i-1} \not\in \text{des}(X_i)\]
+\begin{center}
+    \begin{tikzpicture}[
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            thick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            minimum size = 4mm
+        ]
+        
+        \node[state] (x1) at (0,0) {$X_{i-2}$};
+        \node[state] (x2) at (2,0) {$X_{i-1}$};
+        \node[state,  fill=myyellow] (x3) at (4,0) {$X_i$};
+        \node[state] (x4) at (6,0) {$X_{i+1}$};
+        \node[state] (x5) at (8,0) {$X_{i+2}$};
+
+        \draw[dashed, text width=1.25cm, align=center] (3,1) -- (3,-1) node[below] {\graytext{all parents on left}};
+        \draw[dashed, text width=1.5cm, align=center] (5,1) -- (5,-1) node[below] {\graytext{all}\\\graytext{descendants on right}};
+
+        
+    \end{tikzpicture}
+\end{center}
+\end{thmboxbot}
+    
+\end{frame}
+\end{document}

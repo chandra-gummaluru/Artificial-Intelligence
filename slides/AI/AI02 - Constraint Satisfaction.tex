@@ -1,0 +1,662 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+\newif\ifbeamerplus
+%\beamerplustrue   % turn ON
+\beamerplusfalse % turn OFF
+
+% title
+\title{Constraint Satisfaction}
+\subtitle{Artificial Intelligence}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Artificial Intelligence]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+\begin{frame}
+  \maketitle
+\end{frame}
+
+\begin{frame}
+Before \imgnodetext{images/caveman.png}{0.018} hunts for food, he must make a weekly meal plan that satisfies his nutritional requirements.
+\\~\\
+His environment consists of various foods: \\~\\
+\begin{center}
+\begin{minipage}{0.16\textwidth}
+\centering
+\includegraphics[scale=0.04]{images/mammoth.png} \\
+\graytext{mammoths}
+\end{minipage}%
+\begin{minipage}{0.16\textwidth}
+\centering
+\includegraphics[scale=0.04]{images/egg.png} \\
+\graytext{eggs}
+\end{minipage}%
+\begin{minipage}{0.16\textwidth}
+\centering
+\includegraphics[scale=0.04]{images/berries.png} \\
+\graytext{berries}
+\end{minipage}%
+\begin{minipage}{0.16\textwidth}
+\centering
+\includegraphics[scale=0.04]{images/1fish.png} \\
+\graytext{fish}
+\end{minipage}%
+\begin{minipage}{0.16\textwidth}
+\centering
+\includegraphics[scale=0.04]{images/potato.png} \\
+\graytext{potatoes}
+\end{minipage}
+\end{center}
+\end{frame}
+
+\begin{frame}
+The meal plan must satisfy the following requirements: \\~\\
+\begin{itemize}
+    \item \highlight{\textbf{variety:}} \\
+    \graytext{each food must be eaten exactly once during the week}
+    
+    \item \highlight{\textbf{digestion:}} \\
+    \graytext{after eating mammoth or fish, the next meal must be berries or potatoes}
+    
+    \item \highlight{\textbf{spoilage:}} \\
+    \graytext{fish and mammoth must be eaten within the first three days}
+    
+    \item \highlight{\textbf{tribal:}} \\
+    \graytext{eggs can only be eaten on certain days (1, 3, or 5)}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Constraint Satisfaction Problems}
+\begin{defboxtop}
+\highlight{\textbf{constraint satisfaction problem (CSP)}} \\
+\graytext{a framework for finding assignments that satisfy constraints}
+\\~\\
+\highlightc{myyellow!80}{\textbf{given}}:
+\begin{itemize}
+    \item a finite set of variables, $\mathcal{V} = \{V_1, V_2, \ldots, V_n\}$ \\
+    \graytext{the variables that need to be assigned values}
+    \item a domain, $\mathcal{D}_i$, for each variable $V_i$ \\
+    \graytext{the possible values that can be assigned to each variable} \\
+    \graytext{a variables \textbf{arity} is the size of its domain}
+    \item a finite set of constraints, $\mathcal{C} = \{C_1, C_2, \ldots, C_m\}$ \\
+    \graytext{restrictions on which combinations of values are allowed} \\
+    \graytext{the constraint's \textbf{scope} is the variables it involves} \\
+    \graytext{its \textbf{arity} is the size of its scope}
+\end{itemize}
+\end{defboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+\highlightc{myyellow!80}{\textbf{definitions}}:
+\begin{itemize}
+    \item an assignment is a mapping $\sigma: \mathcal{V} \rightarrow \bigcup_i \mathcal{D}_i$ \\
+    \graytext{assigns a value from its domain to each variable}
+    \item a constraint $C_j$ is satisfied if assignment meet its restrictions \\
+    \graytext{the constraint evaluates to true}
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxbot}
+\highlightc{myyellow!80}{\textbf{goal}}:
+\begin{itemize}
+\item find an assignment $\sigma^*$ such that all constraints are satisfied \\
+\graytext{a solution to the CSP}
+\end{itemize}
+\end{defboxbot}
+\end{frame}
+
+\begin{frame}
+There can be more than one way to model a CSP.
+\\~\\
+Consider the \highlight{\text{tribal}} constraint from before:
+\begin{center}
+    \textit{eggs can only be eaten on certain days (1, 3, and 5)}
+\end{center}
+We can model this in two ways: \\~\\
+\begin{minipage}{0.5\textwidth}
+    \centering
+    \highlight{\textbf{domains}} \\
+    \graytext{set the domains accordingly} \\~\\
+    $\includegraphics[align=c,scale=0.01]{images/egg.png} \not\in \textsf{dom}(V_2)$ \\
+    $\includegraphics[align=c,scale=0.01]{images/egg.png} \notin \textsf{dom}(V_4)$ \\
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+    \centering
+    \highlight{\textbf{constraints}} \\
+    \graytext{define one or more constraints} \\~\\
+    $V_2 \neq \includegraphics[align=c,scale=0.01]{images/egg.png}$ \\
+    $V_4 \neq \includegraphics[align=c,scale=0.01]{images/egg.png}$ \\
+\end{minipage}
+\\[5mm]
+The way a CSP is modelled can make it significantly easier/harder to solve.
+\end{frame}
+
+\begin{frame}
+Here is one model for our problem:
+\begin{itemize}
+    \item \highlight{\textbf{variables}} \\
+    \graytext{one variable for each day, representing the meal to eat}
+    \[V_1, \dots, V_5\]
+    
+    \item \highlight{\textbf{domains}} \\
+    \graytext{each variable can be assigned any of the 5 foods}
+\[\mathcal{D}_i = \begin{cases}
+\bigg\{\includegraphics[align=c, scale=0.017]{images/mammoth.png}, \includegraphics[align=c, scale=0.017]{images/1fish.png}, \includegraphics[align=c, scale=0.017]{images/berries.png}, \includegraphics[align=c, scale=0.017]{images/potato.png}, \includegraphics[align=c, scale=0.017]{images/egg.png}\bigg\} & i = 1, 3, 5 \\
+\bigg\{\includegraphics[align=c, scale=0.017]{images/mammoth.png}, \includegraphics[align=c, scale=0.017]{images/1fish.png}, \includegraphics[align=c, scale=0.017]{images/berries.png}, \includegraphics[align=c, scale=0.017]{images/potato.png}\bigg\} & i = 2, 4
+\end{cases}\]
+
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+\begin{itemize}
+    \item \highlight{\textbf{constraints}} \\
+    \graytext{the nutritional and preparation requirements} \\[4mm]
+ \highlight{\text{variety}} \\ 
+        \graytext{each food must be eaten exactly once during the week}
+        \[\text{alldif}(V_1,\dots,V_5)\]
+\highlight{\text{digestion}}\\
+    \graytext{after eating mammoth or fish, the next meal must be berries or potatoes}
+        \[V_i \in \lbrace \includegraphics[align=c, scale=0.015]{images/mammoth.png}, \includegraphics[align=c, scale=0.015]{images/1fish.png} \rbrace \Rightarrow V_{i+1} \in \lbrace \includegraphics[align=c, scale=0.015]{images/berries.png}, \includegraphics[align=c, scale=0.015]{images/potato.png} \rbrace, i = 1, \dots, 4\]
+\highlight{\text{spoilage}}\\
+        \graytext{fish and mammoth must be eaten within the first three days}
+        \[\includegraphics[align=c, scale=0.015]{images/1fish.png}, \includegraphics[align=c, scale=0.015]{images/mammoth.png} \in \lbrace V_1, V_2, V_3 \rbrace \]
+    \highlight{\text{tribal}} \\
+        \graytext{eggs can only be eaten on certain days (1, 3, or 5)}
+        \begin{center}
+            \color{gray}\textit{accounted for with $\mathcal{D}_2$ and $\mathcal{D}$_4}
+        \end{center}
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+One possible solution to the CSP is as follows:
+\[V_1 = \includegraphics[align=c, scale=0.015]{images/1fish.png}, V_2 = \includegraphics[align=c, scale=0.015]{images/berries.png}, V_3 = \includegraphics[align=c, scale=0.015]{images/mammoth.png}, V_4 = \includegraphics[align=c, scale=0.015]{images/potato.png}, V_5 = \includegraphics[align=c, scale=0.015]{images/egg.png}\]
+    
+\end{frame}
+
+
+\begin{frame}
+\vspace{8cm}
+\begin{center}
+    \graytext{(an actual conversation with ChatGPT, 2026)}
+\end{center}
+\end{frame}
+
+\begin{frame}
+  \begin{proofbox}
+    \highlight{\textbf{constraint satisfaction algorithms}}: \\
+    \graytext{algorithms that solve constraint satisfaction problems}
+    \begin{enumerate}
+        \item \highlightc{myyellow!60}{\textbf{check for solution}} \\
+        \graytext{if all variables are assigned, return the solution}
+      \item \highlightc{myyellow!60}{\textbf{select variable}} \\
+            \graytext{choose an unassigned variable $V_i$}
+      \item \highlightc{myyellow!60}{\textbf{try value}} \\
+            \graytext{choose a value $v \in \mathcal{D}_i$ and assign $V_i = v$}
+      \item \highlightc{myyellow!60}{\textbf{check consistency}} \\
+            \graytext{if assignment violates constraints, backtrack and try next value}
+      \item \highlightc{myyellow!60}{\textbf{propagate}} \\
+            \graytext{update domains of unassigned variables (algorithm-specific)}
+    \end{enumerate}
+  \end{proofbox}
+\end{frame}
+
+\begin{frame}[fragile]
+  \vspace{-5mm}
+  \begin{thmboxtop}
+    \begin{lstlisting}[style=mypython]
+def solve_csp(variables: List[Variable], domains: Dict[Variable, Set], 
+              constraints: List[Constraint]) -> Optional[Assignment]:
+    # helper
+    def _search(assignment: Assignment, domains: Dict[Variable, Set]) -> Optional[Assignment]:
+        # check for solution
+        if len(assignment) == len(variables):
+            return assignment
+        
+        # select variable
+        var = select_unassigned_variable(variables, assignment)
+        
+        for value in domains[var]:
+            # try value
+            assignment[var] = value
+\end{lstlisting}
+  \end{thmboxtop}
+\end{frame}
+
+\begin{frame}[fragile]
+  \begin{thmboxside}
+    \begin{lstlisting}[style=mypython, firstnumber=last]
+            # check consistency
+            if is_consistent(var, value, assignment, constraints):
+                # save current domains
+                saved_domains = copy_domains(domains)
+                
+                # propagate (algorithm-specific)
+                if propagate_constraints(var, value, domains, constraints):
+                    result = _search(assignment, domains)
+                    if result is not None:
+                        return result
+                
+                # restore domains on failure
+                domains = saved_domains
+\end{lstlisting}
+  \end{thmboxside}
+\end{frame}
+
+\begin{frame}[fragile]
+  \begin{thmboxbot}
+    \begin{lstlisting}[style=mypython, firstnumber=last]
+            # backtrack
+            del assignment[var]
+        
+        return None
+    
+    # initialize
+    initial_assignment = {}
+    return _search(initial_assignment, domains)
+\end{lstlisting}
+  \end{thmboxbot}
+\end{frame}
+
+\begin{frame}
+We can think of the variables as vertices in a graph and the constraints as forming arcs (generalized edges) between the vertices.
+    
+\begin{figure}
+\centering
+\begin{tikzpicture}[thick]
+
+% Draw variables as nodes in a pentagon/circular arrangement
+\node[circle, draw, minimum size=0.8cm] (v1) at (-1.5,-1.5) {$V_1$};
+\node[circle, draw, minimum size=0.8cm] (v2) at (-1.5, 1.5) {$V_2$};
+\node[circle, draw, minimum size=0.8cm] (v3) at (0,0) {$V_3$};
+\node[circle, draw, minimum size=0.8cm] (v4) at (1.5, -1.5) {$V_4$};
+\node[circle, draw, minimum size=0.8cm] (v5) at (1.5, 1.5) {$V_5$};
+
+
+% Variety constraint - encompasses all vertices
+\node[draw=lightgray, very thick, circle, fit={(v1) (v2) (v3) (v4) (v5)}, inner sep=1pt] {};
+
+% Digestion constraints
+\draw[very thick, gray] (v1) -- (v2);
+\draw[very thick, gray] (v2) -- (v3);
+\draw[very thick, gray] (v3) -- (v4);
+\draw[very thick, gray] (v4) -- (v5);
+
+% Spoilage constraint
+\node[draw=black, very thick, ellipse, fit={(v1) (v2) (v3)}, inner sep=1pt] {};
+
+
+\end{tikzpicture} 
+\end{figure}
+\begin{center}
+    \graytext{constraint graph showing variables and their constraints}\\
+    \footnotesize \color{lightgray} variety\color{black}, \color{gray}digestion\color{black}, \color{black}spoilage
+\end{center}
+\end{frame}
+
+\begin{frame}
+We can also think of the variables and constraints as vertices in a graph and the scopes of the constraints as forming edges between the vertices.
+\begin{figure}
+\centering
+\begin{tikzpicture}[thick]
+
+% Draw variables as nodes in a pentagon/circular arrangement
+\node[circle, draw, minimum size=0.8cm] (v1) at (-5,0) {$V_1$};
+\node[circle, draw, minimum size=0.8cm] (v2) at (-2.5, 0) {$V_2$};
+\node[circle, draw, minimum size=0.8cm] (v3) at (0,0) {$V_3$};
+\node[circle, draw, minimum size=0.8cm] (v4) at (2.5, 0) {$V_4$};
+\node[circle, draw, minimum size=0.8cm] (v5) at (5, 0) {$V_5$};
+
+\node[rectangle, draw, minimum size=0.6cm] (c2) at (-3.75,0) {$C_2$};
+\node[rectangle, draw, minimum size=0.6cm] (c3) at (-1.25, 0) {$C_3$};
+\node[rectangle, draw, minimum size=0.6cm] (c4) at (1.25, 0) {$C_4$};
+\node[rectangle, draw, minimum size=0.6cm] (c5) at (3.75, 0) {$C_5$};
+\node[rectangle, draw, minimum size=0.6cm] (c1) at (0, -2) {$C_1$};
+\node[rectangle, draw, minimum size=0.6cm] (c6) at (-2.5, 2) {$C_6$};
+
+\draw (v1) -- (c2);
+\draw (v2) -- (c2);
+
+\draw (v2) -- (c3);
+\draw (v3) -- (c3);
+
+\draw (v3) -- (c4);
+\draw (v4) -- (c4);
+
+\draw (v4) -- (c5);
+\draw (v5) -- (c5);
+
+\draw (v1) -- (c1);
+\draw (v2) -- (c1);
+\draw (v3) -- (c1);
+\draw (v4) -- (c1);
+\draw (v5) -- (c1);
+
+\draw (v1) -- (c6);
+\draw (v2) -- (c6);
+\draw (v3) -- (c6);
+
+\end{tikzpicture} 
+\end{figure}
+\begin{center}
+    \graytext{alternate constraint graph showing variables and their constraints}\\
+    \footnotesize variety ($C_1$), digestion ($C_2, C_3, C_4, C_5$), spoilage ($C_6$)
+\end{center}
+\end{frame}
+
+
+\begin{frame}{CSP Algorithm Variants}
+The key difference between algorithms is in the \highlight{\textbf{propagate}} step:
+\\~\\
+\begin{center}
+\begin{minipage}{0.33\textwidth}
+\centering
+\highlight{\textbf{back-tracking}} \\
+\graytext{check consistency}\\\graytext{on some arcs}
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+\centering
+\highlight{\textbf{forward-checking}} \\
+\graytext{enforce consistency}\\\graytext{on some arcs}
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+\centering
+\highlight{\textbf{arc-consistency}} \\
+\graytext{enforce consistency}\\\graytext{on all arcs}
+\end{minipage}
+\end{center}
+
+\begin{tikzpicture}
+\draw[very thick, gray, ->] (0,0) -- (12,0);
+\draw[very thick, gray] (2,0.25) -- (2,-0.25);
+\draw[very thick, gray] (6,0.25) -- (6,-0.25);
+\draw[very thick, gray] (10,0.25) -- (10,-0.25);
+
+\node at (2,-0.5) {\graytext{no unassigned variables}};
+\node[text width=3cm, align=center] at (2,-1.25) {\graytext{no pruning}\\[-1mm]\graytext{excessive checking}};
+
+\node at (6,-0.5) {\graytext{$\leq 1$ unassigned variable}};
+\node[text width=3cm, align=center] at (6,-1.25) {\graytext{some pruning}\\[-1mm]\graytext{significant checking}};
+\node at (10,-0.5) {\graytext{$\leq |V|$ unassigned variables}};
+\node[text width=3cm, align=center] at (10,-1.25) {\graytext{maximal pruning}\\[-1mm]\graytext{minimal checking}};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}
+Suppose after assigning $V_2$, we have the partial assignment:
+\[V_1 = \includegraphics[align=c, scale=0.015]{images/1fish.png}, V_2 = \includegraphics[align=c, scale=0.015]{images/berries.png}\]
+\begin{itemize}
+    \item[-] \highlight{\textbf{back-tracking}} \\
+    \graytext{would only check $C_2$}
+    \item[-] \highlight{\textbf{forward-checking}} \\
+    \graytext{would check $C_2$, $C_3$, and $C_6$ (and propagate)}
+    \item[-] \highlight{\textbf{arc-consistency}} \\
+    \graytext{would check $C_1, C_2$, $C_3$, and $C_6$ (and propagate)}
+\end{itemize}
+    
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+We need to decide the order of:
+\vspace{2mm}
+
+\begin{itemize}
+\item \highlight{\textbf{variable selection}} \\
+\graytext{which variable should be assigned next}
+\\[0.5mm]
+\small \highlightc{myyellow!60}{\textbf{minimum remaining values}} \\
+\footnotesize\color{gray}choose the variable with the fewest legal values left
+\end{itemize}
+
+\vspace{3mm}
+
+\begin{itemize}
+\item \highlight{\textbf{value selection}} \\
+\graytext{which value should be assigned for that variable}
+\\[0.5mm]
+\small \highlightc{myyellow!60}{\textbf{least constraining value}} \\
+\footnotesize\color{gray}choose the value that rules out the fewest options for others
+\end{itemize}
+
+\vspace{3mm}
+
+\begin{itemize}
+\item \highlight{\textbf{constraint checking}} \\
+\graytext{which constraints should we check first after making the assignment}
+\\[0.5mm]
+\small \highlightc{myyellow!60}{\textbf{most restrictive constraint}} \\
+\footnotesize\color{gray}check the constraint with the fewest satisfying tuples first
+\end{itemize}
+
+\vspace{4mm}
+The overall goal is detect failures as early as possible.
+\end{frame}
+
+
+\begin{frame}
+Detecting failures early can reduce wasted work, even if it requires additional upfront effort.
+\\~\\
+\begin{minipage}{0.5\textwidth}
+\centering
+
+
+\begin{tikzpicture}[thick]
+
+% Draw variables as nodes in a pentagon/circular arrangement
+\node[circle, draw, minimum size=0.4cm] (l0) at (0,0) {};
+
+\node[circle, draw, minimum size=0.4cm] (l11) at (-2, -1) {};
+\node[circle, draw, minimum size=0.4cm] (l12) at (-1,-1) {};
+\node[circle, draw, minimum size=0.4cm] (l13) at (0, -1) {};
+\node[circle, draw, minimum size=0.4cm] (l14) at (1, -1) {};
+\node[circle, draw, minimum size=0.4cm] (l15) at (2, -1) {};
+
+\draw (l0) -- (l11);
+\draw (l0) -- (l12);
+\draw (l0) -- (l13);
+\draw (l0) -- (l14);
+\draw (l0) -- (l15);
+
+\node[circle, draw=white, minimum size=0.4cm] (l211) at (-2.4, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l212) at (-2.2,-2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l213) at (-2, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l214) at (-1.8, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l215) at (-1.6, -2) {};
+
+\draw (l11) -- (l211);
+\draw (l11) -- (l212);
+\draw (l11) -- (l213);
+\draw (l11) -- (l214);
+\draw (l11) -- (l215);
+
+\node[circle, draw=white, minimum size=0.4cm] (l221) at (-1.4, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l222) at (-1.2,-2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l223) at (-1, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l224) at (-0.8, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l225) at (-0.6, -2) {};
+
+\draw (l12) -- (l221);
+\draw (l12) -- (l222);
+\draw (l12) -- (l223);
+\draw (l12) -- (l224);
+\draw (l12) -- (l225);
+
+\node[circle, draw=white, minimum size=0.4cm] (l231) at (-0.4, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l232) at (-0.2,-2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l233) at (0, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l234) at (0.2, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l235) at (0.4, -2) {};
+
+\draw (l13) -- (l231);
+\draw (l13) -- (l232);
+\draw (l13) -- (l233);
+\draw (l13) -- (l234);
+\draw (l13) -- (l235);
+
+
+\node[circle, draw=white, minimum size=0.4cm] (l241) at (0.6, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l242) at (0.8, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l243) at (1, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l244) at (1.2, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l245) at (1.4, -2) {};
+
+\draw (l14) -- (l241);
+\draw (l14) -- (l242);
+\draw (l14) -- (l243);
+\draw (l14) -- (l244);
+\draw (l14) -- (l245);
+
+
+\node[circle, draw=white, minimum size=0.4cm] (l251) at (1.6, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l252) at (1.8, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l253) at (2, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l254) at (2.2, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l255) at (2.4, -2) {};
+
+\draw (l15) -- (l251);
+\draw (l15) -- (l252);
+\draw (l15) -- (l253);
+\draw (l15) -- (l254);
+\draw (l15) -- (l255);
+
+\end{tikzpicture} \\
+\graytext{$b^d$ possible assignments}
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+\centering
+
+
+\begin{tikzpicture}[thick]
+
+% Draw variables as nodes in a pentagon/circular arrangement
+\node[circle, draw, minimum size=0.4cm] (l0) at (0,0) {};
+
+\node[circle, draw, opacity=0.25, minimum size=0.4cm] (l11) at (-2, -1) {};
+\node[circle, draw, opacity=0.25, minimum size=0.4cm] (l12) at (-1,-1) {};
+\node[circle, draw, minimum size=0.4cm] (l13) at (0, -1) {};
+\node[circle, draw, minimum size=0.4cm] (l14) at (1, -1) {};
+\node[circle, draw, minimum size=0.4cm] (l15) at (2, -1) {};
+
+\draw (l0) -- (l11) 
+      node[midway, rotate=-21] {\textsf{x}};
+
+\draw (l0) -- (l12) 
+      node[midway] {\textsf{x}};
+
+\draw (l0) -- (l13);
+\draw (l0) -- (l14);
+\draw (l0) -- (l15);
+
+\node[circle, draw=white, minimum size=0.4cm] (l211) at (-2.4, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l212) at (-2.2,-2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l213) at (-2, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l214) at (-1.8, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l215) at (-1.6, -2) {};
+
+\draw[opacity=0.25] (l11) -- (l211);
+\draw[opacity=0.25] (l11) -- (l212);
+\draw[opacity=0.25] (l11) -- (l213);
+\draw[opacity=0.25] (l11) -- (l214);
+\draw[opacity=0.25] (l11) -- (l215);
+
+\node[circle, draw=white, minimum size=0.4cm] (l221) at (-1.4, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l222) at (-1.2,-2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l223) at (-1, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l224) at (-0.8, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l225) at (-0.6, -2) {};
+
+\draw[opacity=0.25] (l12) -- (l221);
+\draw[opacity=0.25] (l12) -- (l222);
+\draw[opacity=0.25] (l12) -- (l223);
+\draw[opacity=0.25] (l12) -- (l224);
+\draw[opacity=0.25] (l12) -- (l225);
+
+\node[circle, draw=white, minimum size=0.4cm] (l231) at (-0.4, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l232) at (-0.2,-2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l233) at (0, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l234) at (0.2, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l235) at (0.4, -2) {};
+
+\draw (l13) -- (l231);
+\draw (l13) -- (l232);
+\draw (l13) -- (l233);
+\draw (l13) -- (l234);
+\draw (l13) -- (l235);
+
+
+\node[circle, draw=white, minimum size=0.4cm] (l241) at (0.6, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l242) at (0.8, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l243) at (1, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l244) at (1.2, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l245) at (1.4, -2) {};
+
+\draw (l14) -- (l241);
+\draw (l14) -- (l242);
+\draw (l14) -- (l243);
+\draw (l14) -- (l244);
+\draw (l14) -- (l245);
+
+
+\node[circle, draw=white, minimum size=0.4cm] (l251) at (1.6, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l252) at (1.8, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l253) at (2, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l254) at (2.2, -2) {};
+\node[circle, draw=white, minimum size=0.4cm] (l255) at (2.4, -2) {};
+
+\draw (l15) -- (l251);
+\draw (l15) -- (l252);
+\draw (l15) -- (l253);
+\draw (l15) -- (l254);
+\draw (l15) -- (l255);
+
+\end{tikzpicture} \\
+\graytext{$(b-2){b}^{d-1}$ possible assignments}
+\end{minipage}
+
+\\~\\
+\begin{center}
+\graytext{a search graph for a constraint satisfaction problem} \\
+\graytext{the root represents the empty assignment, and each layer represents possible assignments for a variable}
+\end{center}
+    
+\end{frame}
+
+
+\end{document}

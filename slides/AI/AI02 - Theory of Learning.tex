@@ -1,0 +1,564 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+% title
+\title{Theory of Learning}
+\subtitle{Artificial Intelligence}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Learning Theory]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+\begin{frame}
+  \maketitle
+\end{frame}
+
+\begin{frame}
+\begin{figure}
+    \centering
+    \begin{tikzpicture}
+        \node (ai) at (0,0) {\highlight{\textbf{artificial intelligence}}};
+        \node (ml) at (0,-2) {\highlight{\textbf{machine learning}}};
+        \node[text width=3cm, align=center] (sl) at (-4.5,-5) {\highlight{\textbf{statistical}}\\\highlight{\textbf{learning}}};
+        \node[text width=3cm, align=center] (il) at (-1.5,-5) {\highlight{\textbf{imitation}}\\\highlight{\textbf{learning}}};
+        \node[text width=3cm, align=center] (el) at (1.5,-5) {\highlight{\textbf{evolutionary}}\\\highlight{\textbf{learning}}};
+        \node[text width=3cm, align=center] (rl) at (4.5,-5) {\highlight{\textbf{reinforcement}}\\\highlight{\textbf{learning}}};
+
+        \node[text width=2cm, align=center] at (-4.5,-5.95) {\graytext{learning from\\[-1mm]data}};
+        \node[text width=2cm, align=center] at (-1.5,-5.95) {\graytext{learning from\\[-1mm]demonstration}};
+        \node[text width=2cm, align=center] at (1.5, -5.95) {\graytext{learning from\\[-1mm]evolution}};
+        \node[text width=2cm, align=center] at (4.5, -5.95) {\graytext{learning from\\[-1mm]experience}};
+
+        
+        \draw[->, thick, gray] (ai) -- node[midway, fill=white] {\graytext{is built using}} (ml);
+        \draw[thick, gray] (ml) -- node[pos=0.5, fill=white] {\graytext{which can occur through}} ($(ml)+(0,-1.5)$);
+        \draw[thick, gray, ->] ($(ml)+(0,-1.5)$) -- (sl.north);
+        \draw[thick, gray, ->] ($(ml)+(0,-1.5)$) -- (rl.north);
+        \draw[thick, gray, ->] ($(ml)+(0,-1.5)$) -- (il.north);
+        \draw[thick, gray, ->] ($(ml)+(0,-1.5)$) -- (el.north);
+    \end{tikzpicture}
+\end{figure}
+    
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\Large an agent \highlight{\textbf{learns}} when it improves its performance on a task over time
+\end{center}
+\end{frame}
+
+\begin{frame}{Theory of Learning}
+\begin{center}
+    \Large \highlight{\textbf{theory of learning}} \\[1mm]
+    \normalsize\color{gray} (the mathematics)
+\end{center}
+\vspace{5mm}
+\begin{center}
+\graytext{can we provide \textbf{guarantees} about learning?}
+\end{center}
+\end{frame}
+
+\begin{frame}{A Simple Example: The Urn}
+\onslide<1->Consider an opaque box containing \color{red!40}red \color{black} / \color{cyan!40}blue \color{black} balls:
+\onslide<2->\begin{figure}
+    \centering
+        \begin{tikzpicture}
+
+% Draw the box
+\draw[thick] (0,0) rectangle (3,3);
+
+% Draw the blue balls
+\filldraw[thick, draw=black,fill=cyan!40] (1,1) circle (0.2);
+\filldraw[thick, draw=black,fill=cyan!40] (1,2) circle (0.2);
+\filldraw[thick, draw=black,fill=cyan!40] (2,1) circle (0.2);
+\filldraw[thick, draw=black,fill=cyan!40] (2,2) circle (0.2);
+
+% Draw the red balls
+\filldraw[thick, draw=black,fill=red!40] (0.5,0.5) circle (0.2);
+\filldraw[thick, draw=black,fill=red!40] (0.5,1.5) circle (0.2);
+\filldraw[thick, draw=black,fill=red!40] (1.5,0.5) circle (0.2);
+\filldraw[thick, draw=black,fill=red!40] (1.5,1.5) circle (0.2);
+\filldraw[thick, draw=black,fill=red!40] (2.5,0.5) circle (0.2);
+\filldraw[thick, draw=black,fill=red!40] (2.5,1.5) circle (0.2);
+
+\end{tikzpicture}
+\end{figure}
+\onslide<3-> Let $\mu$ be the probability of drawing a \color{cyan!40}blue \color{black} ball (unknown).
+\end{frame}
+
+\begin{frame}{Sampling from the Urn}
+    \onslide<1->Take $N$ independent and identically distributed (IID) samples:
+    \onslide<2->\begin{figure}
+        \centering
+        \begin{tikzpicture}
+            \filldraw[thick, draw=black,fill=red!40] (0,0) circle (0.2);
+            \filldraw[thick, draw=black,fill=red!40] (0.5,0) circle (0.2);
+            
+            \filldraw[thick, draw=black,fill=cyan!40] (1,0) circle (0.2);
+            \filldraw[thick, draw=black,fill=red!40] (1.5,0) circle (0.2);
+            
+            \filldraw[thick, draw=black,fill=cyan!40] (2,0) circle (0.2);
+            \filldraw[thick, draw=black,fill=cyan!40] (2.5,0) circle (0.2);
+            \filldraw[thick, draw=black,fill=cyan!40] (3,0) circle (0.2);
+           \filldraw[thick, draw=black,fill=cyan!40] (3.5,0) circle (0.2);
+        \end{tikzpicture}
+    \end{figure}
+    Let $\nu$ be the relative frequency of \color{cyan!40}blue \color{black} balls in the sample (known).
+\end{frame}
+
+\begin{frame}{Hoeffding's Inequality}
+\begin{thmbox}
+We can bound $|\mu - \nu|$ in terms of $N$.
+\\~\\
+Let $\mu$ denote the probability of an event, and $\nu$ denote its relative frequency in a sample of size $N$. Then, for any $\varepsilon > 0$:
+\[\text{pr}\left[\left|\mu - \nu\right| \geq \varepsilon\right] \leq 2e^{-2\varepsilon^2N}\]
+We say that $\mu$ is \textit{probably approximately equal} to $\nu$ (denoted $\mu \stackrel{?}{\approx} \nu$).
+\end{thmbox}
+\end{frame}
+
+\begin{frame}{Learning Problems}
+\includegraphics[align=c, scale=0.022]{images/caveman.png} sees an apple and wants to determine whether to eat it or not:
+\begin{figure}
+    \centering
+     \begin{tikzpicture}
+     \node at (2.5,2.5) {\includegraphics[align=c, scale=0.15]{images/crab_apple.jpg}};
+     \draw[step=1cm, black, thick, opacity=0.1] (0,0) grid (5,5);
+     \end{tikzpicture}
+\end{figure}
+\vspace{-6mm}
+\begin{center}
+    \graytext{an image of an apple}
+\end{center}
+\end{frame}
+
+\begin{frame}
+He extracts high-level features (such as the size or colour).
+\begin{figure}
+\centering
+\begin{tikzpicture}
+
+ \begin{scope}[scale=0.5, xshift=-10cm]
+        \clip (0,0) rectangle (5,5);
+        \node at (2.0,2.6) {\includegraphics[scale=0.1]{images/crab_apple_pixels.png}};
+        \draw[step=0.3cm, black, opacity=0.1, thick] (0,0) grid (5,5);
+\end{scope}
+
+ \begin{scope}[scale=0.5, xshift=-4cm]
+        \clip (0,0) rectangle (5,5);
+        \node at (2.0,2.6) {\includegraphics[scale=0.24]{images/crab_apple_pixels.png}};
+        \draw[step=0.3cm, black, opacity=0.1, thick] (0,0) grid (5,5);
+\end{scope}
+
+    \node at (2,1.25) {
+        \scalebox{0.7}{\includegraphics{images/hsv_cone.pdf}}
+    };
+    \draw[very thick] (-1,1) rectangle (-0.5,0.5);
+    \draw[very thick] (-0.5,0.5) -- (2,0.05);
+    
+    \node at (5,1) {
+        \scalebox{0.27}{\includegraphics{images/fig-h_ring.pdf}}
+    };
+    \draw[very thick] (3.01,2.22) edge[->, bend left] (4.5,2);
+
+\node at (7,1) {\scalebox{-0.2}{\includegraphics{images/fig-red_green_bar.pdf}}};
+
+\draw[very thick] (5, 2.1) -- (5,2.2) -- (6.8,2);
+\draw[very thick] (6, 0.5) -- (6.75,0) -- (6.8, 0);
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+    \graytext{conversion of an input (an image) to a feature (average hue)}
+\end{center}
+    
+\end{frame}
+
+\begin{frame}{Visualizing the Data}
+We assume that there is some underlying distribution between what we want to know and what we are given:
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{scope}[xscale=-1]
+
+% Define the gradient colors
+\definecolor{rawgreen}{RGB}{100,200,100}
+\definecolor{ripecolor}{RGB}{200,50,50}
+\definecolor{rottencolor}{RGB}{139,69,19}
+
+\begin{scope}
+\clip (0,0) rectangle (5,5);
+\shade[inner color=rottencolor, outer color=rottencolor!0, opacity=0.3] 
+  (4.25,2.75) ellipse (1.5cm and 3cm);
+% Add Gaussian-like gradient regions using radial shadings
+% Raw region (top-left, green)
+\shade[inner color=rawgreen, outer color=rawgreen!0, opacity=0.3] 
+  (1.25,3.5) circle (3cm);
+% Ripe region (bottom-left, red)
+\shade[inner color=ripecolor, outer color=ripecolor!0, opacity=0.3] 
+  (1.5,1.25) circle (3.5cm);
+% Rotten region (right side, brown)
+\end{scope}
+
+% Grid
+\draw[step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+
+% Color bar and axes
+\node[yscale=1.65] at (5.5,2.5) {\scalebox{0.3}{\includegraphics{images/fig-red_green_bar.pdf}}};
+\draw[->, thick] (5,0) -- (5,5) node[midway, left=1cm] {\rotatebox{90}{\graytext{color}}};
+\draw[<-, thick] (0,0) -- (5,0) node[midway, below] {\graytext{size}};
+\draw[fill=gray, draw=black, thick] (0, -0.4) circle (2mm);
+\draw[fill=gray, draw=black, thick] (5, -0.4) circle (1mm);
+
+\end{scope}
+\end{tikzpicture} 
+\end{figure}
+\begin{center}
+\graytext{conditional distribution of ripeness given size and colour}
+\end{center}
+\end{frame}
+
+
+\begin{frame}{Visualizing the Data}
+We can plot the samples encountered during learning in the relevant feature space:
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{scope}[xscale=-1]
+
+% Define the gradient colors
+\definecolor{rawgreen}{RGB}{100,200,100}
+\definecolor{ripecolor}{RGB}{200,50,50}
+\definecolor{rottencolor}{RGB}{139,69,19}
+
+\begin{scope}
+\clip (0,0) rectangle (5,5);
+\shade[inner color=rottencolor, outer color=rottencolor!0, opacity=0.3] 
+  (4.25,2.75) ellipse (1.5cm and 3cm);
+% Add Gaussian-like gradient regions using radial shadings
+% Raw region (top-left, green)
+\shade[inner color=rawgreen, outer color=rawgreen!0, opacity=0.3] 
+  (1.25,3.5) circle (3cm);
+% Ripe region (bottom-left, red)
+\shade[inner color=ripecolor, outer color=ripecolor!0, opacity=0.3] 
+  (1.5,1.25) circle (3.5cm);
+% Rotten region (right side, brown)
+\end{scope}
+
+% Grid
+\draw[step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+
+% Data points
+\node at (2.5,0.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1.5,1) {\includegraphics[scale=0.015]{images/fruit.png}};        
+\node at (1.5,1.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1,1) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (0.5,2) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1.5,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (2,3.5) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1.5,3) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (4.5,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4.5,2) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (3.5,3.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+
+% Color bar and axes
+\node[yscale=1.65] at (5.5,2.5) {\scalebox{0.3}{\includegraphics{images/fig-red_green_bar.pdf}}};
+\draw[->, thick] (5,0) -- (5,5) node[midway, left=1cm] {\rotatebox{90}{\graytext{color}}};
+\draw[<-, thick] (0,0) -- (5,0) node[midway, below] {\graytext{size}};
+\draw[fill=gray, draw=black, thick] (0, -0.4) circle (2mm);
+\draw[fill=gray, draw=black, thick] (5, -0.4) circle (1mm);
+
+\end{scope}
+\end{tikzpicture} 
+\end{figure}
+\begin{center}
+\graytext{data of ripeness given size and colour}
+\end{center}
+\end{frame}
+
+
+\begin{frame}{Multiple Consistent Hypotheses}
+There may be more than one hypothesis that fits the training data:
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.5\textwidth}
+\centering
+\begin{tikzpicture}
+
+\begin{scope}[xscale=-1, scale=0.85]
+\draw[step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+\draw[thick, fill=red!20,opacity=0.5] (0,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (0,2.5) -- cycle;
+\draw[thick, fill=lime!20,opacity=0.5] (1.5,2.5) -- (2.5,2.5) -- (2.5,4) -- (2.5,4) -- (2.5,5) -- (0,5) -- (0,2.5) -- cycle;
+\draw[thick, fill=brown!20,opacity=0.5] (5,5) -- (5,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2.5,5) -- cycle ;
+
+\node at (2.5,0.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1.5,1) {\includegraphics[scale=0.015]{images/fruit.png}};        
+\node at (1.5,1.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1,1) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (0.5,2) {\includegraphics[scale=0.015]{images/fruit.png}};
+
+\node at (1.5,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (2,3.5) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1.5,3) {\includegraphics[scale=0.013]{images/raw.png}};
+
+\node at (4.5,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4.5,2) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (3.5,3.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+
+\draw[->, thick] (5,0) -- (5,5);
+\draw[<-, thick] (0,0) -- (5,0);
+\end{scope}
+\end{tikzpicture}
+\vspace{-4mm}
+\begin{center}
+\graytext{hypothesis $h_1$}
+\end{center}
+\end{subfigure}%
+\begin{subfigure}[b]{0.5\textwidth}
+\centering
+\begin{tikzpicture}
+
+\begin{scope}[xscale=-1, scale=0.85]
+\draw[step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+\draw[thick, fill=red!20,opacity=0.5] (0,0) -- (4,0) -- (4,1) -- (1.5,2.5) -- (0,2.5) -- cycle;
+\draw[thick, fill=lime!20,opacity=0.5] (1.5,2.5) -- (2.5,2.5) -- (2.5,4) -- (5,4) -- (5,5) -- (0,5) -- (0,2.5) -- cycle;
+\draw[thick, fill=brown!20,opacity=0.5] (5,4) -- (5,0) -- (4,0) -- (4,1) -- (1.5,2.5) -- (2.5,2.5) -- (2.5,4) -- cycle ;
+
+\node at (2.5,0.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1.5,1) {\includegraphics[scale=0.015]{images/fruit.png}};        
+\node at (1.5,1.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1,1) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (0.5,2) {\includegraphics[scale=0.015]{images/fruit.png}};
+
+\node at (1.5,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (2,3.5) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1.5,3) {\includegraphics[scale=0.013]{images/raw.png}};
+
+\node at (4.5,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4.5,2) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (3.5,3.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+
+\draw[->, thick] (5,0) -- (5,5);
+\draw[<-, thick] (0,0) -- (5,0);
+\end{scope}
+\end{tikzpicture} 
+\vspace{-4mm}
+\begin{center}
+\graytext{hypothesis $h_2$}
+\end{center}
+\end{subfigure}
+\end{figure}
+\begin{center}
+\graytext{Both fit the training data perfectly! Which generalizes better?}
+\end{center}
+\end{frame}
+
+\begin{frame}{Measuring Error}
+We compare a hypothesis $h$ against the true function $f$ by splitting the space into regions where \color{cyan!80}$f = h$ \color{black} and \color{red!80}$f \neq h$ \color{black}:
+\begin{figure}
+    \centering
+                 \begin{tikzpicture}
+        
+        \begin{scope}[xscale=-1]
+        \draw[thick, fill=cyan!40, opacity=0.5] (0,0) rectangle (5,5);
+        \draw[thick, fill=white] (5,5) rectangle (2.5,4);
+        \draw[thick, fill=red!40, opacity=0.5] (5,5) rectangle (2.5,4);
+        \draw[thick, fill=white] (3,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2,2.5) -- (2,0) -- cycle;
+        \draw[thick, fill=red!40, opacity=0.5] (3,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2,2.5) -- (2,0) -- cycle;
+        \draw[thick, step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+
+        \draw[thick, fill=red!40] (2.5,0.5) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (1.5,1.5) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (1,1) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (0.5,2) circle (1.5mm);
+
+        \draw[thick, fill=cyan!40] (1.5,4) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (1,4) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (2,3.5) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (1.5,3) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (4.5,2.5) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (4,2.5) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (4.5,2) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (3.5,3.5) circle (1.5mm);
+        
+        
+        \end{scope}
+        \end{tikzpicture}
+            \begin{center}
+        \graytext{\color{cyan!40}$f = h$ \color{gray} and \color{red!40}$f \neq h$}
+    \end{center}
+\end{figure}
+\end{frame}
+
+\begin{frame}{In-Sample vs Out-Sample Error}
+\begin{center}
+\begin{minipage}{0.4\textwidth}
+\begin{center}
+\highlight{\textbf{out-sample error}} \\
+\graytext{error over entire space}
+\begin{figure}
+\centering
+\scalebox{0.7}{
+ \begin{tikzpicture}
+
+\begin{scope}[xscale=-1]
+\draw[thick, fill=cyan!40, opacity=0.5] (0,0) rectangle (5,5);
+\draw[thick, fill=white] (5,5) rectangle (2.5,4);
+\draw[thick, fill=red!40, opacity=0.5] (5,5) rectangle (2.5,4);
+\draw[thick, fill=white] (3,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2,2.5) -- (2,0) -- cycle;
+\draw[thick, fill=red!40, opacity=0.5] (3,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2,2.5) -- (2,0) -- cycle;
+\draw[thick, step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+
+\draw[thick, fill=red!40] (2.5,0.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1.5,1.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1,1) circle (1.5mm);
+\draw[thick, fill=cyan!40] (0.5,2) circle (1.5mm);
+
+\draw[thick, fill=cyan!40] (1.5,4) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1,4) circle (1.5mm);
+\draw[thick, fill=cyan!40] (2,3.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1.5,3) circle (1.5mm);
+\draw[thick, fill=cyan!40] (4.5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (4,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (4.5,2) circle (1.5mm);
+\draw[thick, fill=cyan!40] (3.5,3.5) circle (1.5mm);
+\end{scope}
+\end{tikzpicture}}
+\end{figure}
+\end{center}
+\end{minipage}%
+\begin{minipage}{0.6\textwidth}
+\begin{center}
+\highlight{\textbf{in-sample error}} \\
+\graytext{error on training data}
+\begin{figure}
+\centering
+\scalebox{0.7}{
+\begin{tikzpicture}
+
+\begin{scope}[xscale=-1]
+\draw[thick, fill=cyan!40, opacity=0] (0.25,0) rectangle (5.25,5);
+
+\draw[thick, fill=red!40] (0, 2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (0.5, 2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1.5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (2,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (2.5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (3,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (3.5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (4,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (4.5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (5.5,2.5) circle (1.5mm);
+
+
+\end{scope}
+\end{tikzpicture}}
+\end{figure}
+\end{center}
+\end{minipage}%
+\end{center}
+\begin{center}
+\begin{minipage}{0.4\textwidth}
+\vspace{3mm}
+\footnotesize
+\[\color{gray}E_{\text{out}}(h) = \text{pr}\left[f(x) \neq h(x)\right]\]
+\end{minipage}%
+\begin{minipage}{0.6\textwidth}
+\footnotesize
+\[\color{gray} E_{\text{in}}(h) = \frac{1}{N}\sum_{i=1}^{N}\mathbbm{1}\left[f(x^{(i)}) \neq h\left(x^{(i)}\right)\right]\]
+\end{minipage}
+\end{center}
+\end{frame}
+
+\begin{frame}
+Using Hoeffding's inequality, we have:
+\[\textsf{pr}\left[\left\lvert E_{\textsf{in}}(h)-E_{\textsf{out}}(h)\right\rvert \geq \varepsilon\right] \leq 2|\mathcal{H}|\textsf{exp}\left(-2\varepsilon^2N\right).\]
+In other words $E_{\textsf{in}}(h)$ is probably approximately equal to $E_{\textsf{out}}(h)$ if $N$ is large enough. Thus, if we can find $h$ such that $E_{\textsf{in}}(h)$ is small, then $E_{\textsf{out}}(h)$ is probably small.
+\end{frame}
+
+\begin{frame}{Comparing the Bounds}
+A similar argument can be applied to other learning paradigms:
+\begin{center}
+\begin{tabular}{rcc}
+& \highlight{\textbf{statistical}} & \highlight{\textbf{reinforcement}} \\[4mm]
+samples & $N$ examples & $M$ episodes \\[2mm]
+hypothesis & $h \in \mathcal{H}$ & $\pi \in \Pi$ \\[2mm]
+true measure & $E_{\text{out}}(h)$ & $q^{\pi}(\cdot,\cdot)$ \\[2mm]
+empirical measure & $E_{\text{in}}(h)$ & $\hat{q}^{\pi}(\cdot,\cdot)$ \\[2mm]
+complexity & $|\mathcal{H}|$ & $|\Pi|$ \\[2mm]
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{The Learning Trade-off}
+We observe the following trade-off:
+\begin{center}
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlight{\textbf{generalization}} \\
+\graytext{out-sample reflects\\[-1mm]in-sample performance}
+\vspace{-2mm}
+\begin{align*}
+E_{\text{out}}(h) &\stackrel{?}{\approx} E_{\text{in}}(h) \\
+q^{\pi} &\stackrel{?}{\approx} \hat{q}^{\pi}
+\end{align*}
+\graytext{requires smaller\\$|\mathcal{H}|$ or $|\Pi|$}
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlight{\textbf{expressiveness}} \\
+\graytext{in-sample performance\\[-1mm]is optimal}
+\vspace{-2mm}
+\begin{align*}
+E_{\textsf{in}}(h) &\approx 0 \\
+\hat{q}^{\pi} &\approx q^*
+\end{align*}
+\graytext{requires larger\\$|\mathcal{H}|$ or $|\Pi|$}
+\end{minipage}
+\end{center}
+\vspace{3mm}
+This trade-off appears in \textit{all} learning paradigms.
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\Large learning is possible given enough examples (in statistical learning) / episodes (in reinforcement learning)
+\end{center}
+\end{frame}
+
+
+\end{document}

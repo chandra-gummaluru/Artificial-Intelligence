@@ -1,0 +1,1278 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+% title
+\title{Extensive-Form Games}
+\subtitle{Reinforcement Learning}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Reinforcement Learning]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+\begin{frame}
+  \maketitle
+\end{frame}
+
+\begin{frame}
+With the prey hunted to scarcity, the cavemens' tribes now fight each other over what little remains.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/caveman-war.png}
+\end{figure}
+\begin{center}
+    \graytext{two rival tribes in a battle}
+\end{center}
+Each tribe's leader must coordinate his army to defeat the other tribe.
+\end{frame}
+
+\begin{frame}
+
+\end{frame}
+
+
+\begin{frame}{Extensive-Form Games}
+\begin{defboxtop}
+\highlight{\textbf{extensive-form games}} \\
+\graytext{a framework for intelligent decision making}
+\\~\\
+\highlightc{myyellow!80}{\textbf{given}}:
+\begin{itemize}
+    \item $N$ agents
+    \item a discrete set of states, $\mathcal{S}$ \\
+    \graytext{the possible states for the environment}
+\begin{center}
+\begin{tikzpicture}[
+scale=0.9,
+> = stealth,
+shorten > = 1pt,
+auto,
+node distance = 2cm,
+semithick % line style
+]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+regular polygon, regular polygon sides=3,
+]
+\node[state, fill=white] at (0,0) {$i$};
+\node[text width=2cm, align=center] at (0,-0.8) {\graytext{agent $i$'s\\[-1mm]state}};
+
+\node[thick, draw=black, circle, minimum size=6mm] at (3,0.1) {};
+\node[text width=2cm, align=center] at (3,-0.8) {\graytext{environment \\[-1mm] state}};
+
+\node[thick, draw=black, circle, fill=gray, minimum size=6mm] at (6,0.1) {};
+\node[text width=2cm, align=center] at (6,-0.8) {\graytext{terminal \\[-1mm] state}};
+
+\end{tikzpicture}
+\end{center}
+\item a decision-maker function, $d: \mathcal{S} \rightarrow \lbrace \varnothing, 0 \rbrace \cup [N]$ \\
+\graytext{indicates who the decision maker is for each state, with $\varnothing$ indicating terminal states and $0$ indicating an environment state}
+\end{itemize}
+\end{defboxtop}
+\end{frame}
+
+
+\begin{frame}
+
+\begin{defboxside}
+\begin{itemize}
+\item a set of information sets $\mathcal{H}_i$ for each agent $i$ \\
+\graytext{for each $H_i \in \mathcal{H}_i$, agent $i$ cannot distinguish between the states in $H$}
+\[\mathcal{H}_i \subseteq \textsf{ps}\left\lbrace s \in \mathcal{S} \textsf{ s.t. } d(s) = i\right\rbrace\]
+\item an information set function $I_i: \mathcal{S} \rightarrow \mathcal{H}_i$ for each agent $i$ \\
+\graytext{maps each state to its corresponding information set}
+
+    \item a discrete set of actions, $\mathcal{A}(s)$ for each state $s$ \\
+    \graytext{the action profiles that the decision maker can take at each state}
+    \item a stochastic policy profile, $\pi$\\
+    \graytext{defines how likely the agents are to take each action profile}
+    \item a reward function, $r_i$ for each agent $i$\\
+    \graytext{defines the reward received by agent $i$ for a given terminal state}
+\end{itemize}
+    
+\end{defboxside}
+\end{frame}
+
+
+
+\begin{frame}
+\begin{defboxside}
+\highlightc{myyellow!80}{\textbf{assumptions}}:
+\begin{itemize}
+\item the environment starts in an initial state, $S^{(0)} = s^{(0)}$
+\item at time step, $t= 1, 2, \dots$, if $S^{(t)}$ is terminal, each agent $i$ receives a reward $R_i = r_i\left(S^{(t)}\right)$, and the process stops
+\item otherwise, the decision maker, $i$, will: \\[3mm]
+\end{itemize}
+\begin{center}
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{observe}}\\
+    \graytext{observe the info set}\\ $H^{(t)}_i = I_i\left(S^{(t)}\right)$
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{select}}\\
+    \graytext{select an action} \\ $A_{t}_i \sim \pi_i\left(\cdot|H^{(t)}_i\right)$
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{move}}\\
+    \graytext{act on the state} \\ $\left(S^{(t)},A^{(t)}_i\right)$
+\end{minipage}
+\end{center}
+\\[2mm]
+\begin{itemize}
+\item the environment then transitions to a new state,
+\[S^{(t+1)} = \tau\left(S^{(t)},A^{(t)}_i\right)\]
+\end{itemize}
+    
+\end{defboxside}
+\end{frame}
+
+
+
+\begin{frame}
+\begin{defboxbot}
+\highlightc{myyellow!80}{\textbf{goals}}:
+\begin{itemize}
+    \item each agent $i$ seeks a policy $\pi_{i}^{*}$ that maximizes its own expected reward
+    \[\textsf{ev}\left[R_i\right]\]
+\end{itemize}
+\highlightc{myyellow!80}{\textbf{notation}}:
+\begin{itemize}
+    \item $r_i(s) = \textsf{reward to agent } i \textsf{ if } S^{(t)} = s$
+\end{itemize}
+\end{defboxbot}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\begin{tikzpicture}[
+scale=0.9,
+> = stealth,
+shorten > = 1pt,
+auto,
+node distance = 2cm,
+semithick % line style
+]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+regular polygon, regular polygon sides=3,
+]
+
+\node[state] (p11) at (0,0) {1};
+
+\node[state] (p21) at (-3,-2) {2};
+\node[state] (p22) at (3,-2) {2};
+
+\node[state] (p31) at (-4.5,-4) {3};
+\node[state, circle] (p32) at (-1.5,-4) {};
+
+\node[state, circle] (p33) at (4.5,-4) {};
+\node[state] (p34) at (1.5,-4) {3};
+
+\node[state, circle, fill=black!50] (p41) at (-5.25, -6) {};
+\node[state, circle, fill=black!50] (p42) at (-3.75, -6) {};
+
+\node[state, circle, fill=black!50] (p43) at (-2.25, -6) {};
+\node[state, circle, fill=black!50] (p44) at (-0.75, -6) {};
+
+\node[state, circle, fill=black!50] (p45) at (5.25, -6) {};
+\node[state, circle, fill=black!50] (p46) at (3.75, -6) {};
+
+\node[state, circle, fill=black!50] (p47) at (2.25, -6) {};
+\node[state, circle, fill=black!50] (p48) at (0.75, -6) {};
+
+\draw[->] (p11) -- (p21);
+\draw[->] (p11) -- (p22);
+
+\draw[->] (p21) -- (p31);
+\draw[->] (p21) -- (p32);
+
+\draw[->] (p22) -- (p33);
+\draw[->] (p22) -- (p34);
+
+\draw[->] (p31) -- (p41);
+\draw[->] (p31) -- (p42);
+\draw[->] (p32) edge node[midway, anchor=center, fill=white] {\footnotesize $0.7$} (p43);
+\draw[->] (p32) edge node[midway, anchor=center, fill=white] {\footnotesize $0.3$} (p44);
+\draw[->] (p33) edge node[midway, anchor=center, fill=white] {\footnotesize $0.6$} (p45);
+\draw[->] (p33) edge node[midway, anchor=center, fill=white] {\footnotesize $0.4$} (p46);
+\draw[->] (p34) -- (p47);
+\draw[->] (p34) -- (p48);
+
+\node[draw, dashed, rounded corners, fit=(p21)(p22), inner sep=0.3cm] {};
+
+\draw[dashed, very thick] (0,-2.55) -- (0,-3) node[below] {\graytext{information set}};
+\draw[dashed, very thick] (p33) -- ++(-0.75,0) node[left, xshift=1.25mm, text width=2cm, align=right] {\graytext{environment}\\[-1mm]\graytext{state}};
+\draw[dashed, very thick, text width=2cm, align=center] (p42) -- ++(0,-1.25) node[below] {\graytext{terminal state with rewards}};
+
+\node[below=0mm of p41] {\footnotesize $(3,2,4)$};
+\node[below=0mm of p42, fill=white] {\footnotesize $(2,2,1)$};
+\node[below=0mm of p43] {\footnotesize $(4,6,2)$};
+\node[below=0mm of p44] {\footnotesize $(5,5,5)$};
+\node[below=0mm of p45] {\footnotesize $(3,2,3)$};
+\node[below=0mm of p46] {\footnotesize $(1,0,0)$};
+\node[below=0mm of p47] {\footnotesize $(2,4,5)$};
+\node[below=0mm of p48] {\footnotesize $(3,4,5)$};
+
+\end{tikzpicture} \\
+\graytext{an example game tree between three players}
+\end{center}
+\end{frame}
+
+\begin{frame}
+There are many things to consider:
+\begin{itemize}
+    \item \highlight{\textbf{many agents}} \\
+    \graytext{games may involve a lot of agents, increasing strategic complexity}
+
+    \item \highlight{\textbf{simultaneous actions}} \\
+    \graytext{agents may act simultaneously rather than in a strict turn-based manner}
+
+    \item \highlight{\textbf{partial observability}} \\
+    \graytext{agents may not have access to the full underlying game state}
+
+    \item \highlight{\textbf{stochastic dynamics}} \\
+    \graytext{state transitions or outcomes may be probabilistic}
+
+    \item \highlight{\textbf{non-stationary opponents}} \\
+    \graytext{other agents may adapt or learn over time}
+
+    \item \highlight{\textbf{limited computation time}} \\
+    \graytext{real-time decision making restricts search and planning}
+\end{itemize}
+We want an approach that works in any case.
+\end{frame}
+
+
+\begin{frame}{Extensive-Form Games}
+\begin{defboxtop}
+\highlight{\textbf{adversarial games}} \\
+\graytext{a framework for intelligent decision making}
+\\~\\
+\highlightc{myyellow!80}{\textbf{given}}:
+\begin{itemize}
+    \item two agents, a \highlightc{myred}{\textbf{maximizer}} and a \highlightc{mycyan}{\textbf{minimizer}}
+    \item a discrete set of states, $\mathcal{S}$ \\
+    \graytext{the possible states for the environment}
+    \begin{figure}
+\centering
+\begin{tikzpicture}[
+scale=0.9,
+> = stealth,
+shorten > = 1pt,
+auto,
+node distance = 2cm,
+semithick % line style
+]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+regular polygon, regular polygon sides=3,
+]
+
+\node[state, fill=myred] at (0,0) {};
+\node[text width=2cm, align=center] at (0,-0.8) {\graytext{maximizer's\\[-1mm]state}};
+
+\node[state, fill=mycyan, rotate=180] at (3,0.2) {};
+\node[text width=2cm, align=center] at (3,-0.8) {\graytext{minimizer's\\[-1mm]state}};
+
+\node[thick, draw=black, circle, fill=gray, minimum size=6mm] at (6,0.1) {};
+\node[text width=2cm, align=center] at (6,-0.8) {\graytext{terminal \\[-1mm] state}};
+
+\end{tikzpicture}
+\end{figure}
+\item a decision-maker function, $d: \mathcal{S} \rightarrow \lbrace \varnothing, 1, 2 \rbrace$\\
+\graytext{indicates who the decision-maker is for each state, with $\varnothing$ indicating terminal states}
+\end{itemize}
+\end{defboxtop}
+\end{frame}
+
+
+\begin{frame}
+\begin{defboxside}
+\begin{itemize}
+\item a discrete set of actions, $\mathcal{A}(s)$ for each state $s$ \\
+\graytext{the actions that the decision maker can take at each state}
+\item a stochastic policy profile, $\pi$\\
+\graytext{defines how likely the agents are to take each action profile}
+\item a reward function, $r_i$ for each agent $i$\\
+\graytext{defines the reward received by agent $i$ for a given terminal state}
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+\highlightc{myyellow!80}{\textbf{assumptions}}:
+\begin{itemize}
+\item the environment starts in an initial state, $S^{(0)} = s^{(0)}$
+\item at each time-step, $t = 1, 2, \dots$, if $S^{(t)}$ is terminal, each agent $i$ receives a reward $R_i = r_i\left(S^{(t)}\right)$, and the process stops
+\item otherwise, the decision maker, $i$, will: \\[3mm]
+\end{itemize}
+\begin{center}
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{observe}}\\
+    \graytext{observe the state}\\ $S^{(t)}$
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{select}}\\
+    \graytext{select an action} \\ $A_{t}_i \sim \pi_i\left(\cdot|S^{(t)}\right)$
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{move}}\\
+    \graytext{act on the state} \\ $\left(S^{(t)},A^{(t)}_i\right)$
+\end{minipage}
+\end{center}
+
+\\[2mm]
+\begin{itemize}
+\item the environment then transitions to a new state,
+\[S^{(t+1)} = \tau\left(S^{(t)},A^{(t)}_i\right)\]
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxbot}
+\highlightc{myyellow!80}{\textbf{goals}}:
+\begin{itemize}
+    \item find a policy, $\pi^{*}_i$, to maximize the expected reward
+    \[\textsf{ev}[R_i]\]
+\end{itemize}
+\highlightc{myyellow!80}{\textbf{notation}}:
+\begin{itemize}
+    \item $r_i(s) = \textsf{reward to agent } i \textsf{ if } S^{(t)} = s$
+\end{itemize}
+\end{defboxbot}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large
+    \highlight{\textbf{min-max}}\\[1mm]
+    \graytext{\large an algorithm for 2-player zero-sum games}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{proofbox}
+\highlight{\textbf{minimax algorithm}} \\
+\graytext{(adversarial search for two-player zero-sum games)}
+\begin{enumerate}
+    \item \highlight{\textbf{initialize terminal values}}: \\
+    \graytext{set the reward values at terminal states}\vspace{-2mm}
+    \[
+    v(s) = r(s), \quad  s \textsf{ is terminal}
+    \]
+    \item \highlight{\textbf{backward recursion over game tree}}: \\
+    \graytext{compute the minimax value for each non-terminal state}\vspace{-2mm}
+    \[
+    v(s) = 
+    \begin{cases}
+    \displaystyle\max_{a \in \mathcal{A}(s)} v(\tau(s,a)) & \text{if } d(s) = 1 \text{ (maximizer)} \\[2mm]
+    \displaystyle\min_{a \in \mathcal{A}(s)} v(\tau(s,a)) & \text{if } d(s) = 2 \text{ (minimizer)}
+    \end{cases}
+    \]
+    \item \highlight{\textbf{extract optimal action at root}}: \\
+    \graytext{choose the action that achieves the minimax value}\vspace{-2mm}
+    \[
+    a^* = \arg\max_{a \in \mathcal{A}\left(s^{(0)}\right)} v\left(\tau\left(s^{(0)},a\right)\right)
+    \]
+\end{enumerate}
+\end{proofbox}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\begin{tikzpicture}[
+scale=0.9,
+> = stealth,
+shorten > = 1pt,
+auto,
+node distance = 2cm,
+semithick
+]
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+]
+\tikzstyle{maxnode}=[
+state,
+regular polygon, 
+regular polygon sides=3,
+]
+\tikzstyle{minnode}=[
+state,
+regular polygon, 
+regular polygon sides=3,
+shape border rotate=180,
+]
+\tikzstyle{leafnode}=[
+state,
+circle,
+fill=black!50
+]
+
+% Root (Max)
+\node[maxnode] (max1) at (0,0) {};
+
+% Level 1 (Min)
+\node[minnode] (min1) at (-4,-2) {};
+\node[minnode] (min2) at (0,-2) {};
+\node[minnode] (min3) at (4,-2) {};
+
+% Level 2 (Max)
+\node[maxnode] (max21) at (-5,-4) {};
+\node[maxnode] (max22) at (-3,-4) {};
+\node[maxnode] (max23) at (-1,-4) {};
+\node[maxnode] (max24) at (1,-4) {};
+\node[maxnode] (max25) at (3,-4) {};
+\node[maxnode] (max26) at (5,-4) {};
+
+% Leaf nodes
+\node[leafnode] (leaf1) at (-5.5,-6) {};
+\node[leafnode] (leaf2) at (-4.5,-6) {};
+\node[leafnode] (leaf3) at (-3.5,-6) {};
+\node[leafnode] (leaf4) at (-2.5,-6) {};
+\node[leafnode] (leaf5) at (-1.5,-6) {};
+\node[leafnode] (leaf6) at (-0.5,-6) {};
+\node[leafnode] (leaf7) at (0.5,-6) {};
+\node[leafnode] (leaf8) at (1.5,-6) {};
+\node[leafnode] (leaf9) at (2.5,-6) {};
+\node[leafnode] (leaf10) at (3.5,-6) {};
+\node[leafnode] (leaf11) at (4.5,-6) {};
+\node[leafnode] (leaf12) at (5.5,-6) {};
+
+% Edges
+\draw[->] (max1) -- (min1);
+\draw[->] (max1) -- (min2);
+\draw[->] (max1) -- (min3);
+
+\draw[->] (min1) -- (max21);
+\draw[->] (min1) -- (max22);
+\draw[->] (min2) -- (max23);
+\draw[->] (min2) -- (max24);
+\draw[->] (min3) -- (max25);
+\draw[->] (min3) -- (max26);
+
+\draw[->] (max21) -- (leaf1);
+\draw[->] (max21) -- (leaf2);
+\draw[->] (max22) -- (leaf3);
+\draw[->] (max22) -- (leaf4);
+\draw[->] (max23) -- (leaf5);
+\draw[->] (max23) -- (leaf6);
+\draw[->] (max24) -- (leaf7);
+\draw[->] (max24) -- (leaf8);
+\draw[->] (max25) -- (leaf9);
+\draw[->] (max25) -- (leaf10);
+\draw[->] (max26) -- (leaf11);
+\draw[->] (max26) -- (leaf12);
+
+% Leaf values
+\node[below=0mm of leaf1] {\footnotesize $3$};
+\node[below=0mm of leaf2] {\footnotesize $5$};
+\node[below=0mm of leaf3] {\footnotesize $2$};
+\node[below=0mm of leaf4] {\footnotesize $9$};
+\node[below=0mm of leaf5] {\footnotesize $0$};
+\node[below=0mm of leaf6] {\footnotesize $1$};
+\node[below=0mm of leaf7] {\footnotesize $7$};
+\node[below=0mm of leaf8] {\footnotesize $5$};
+\node[below=0mm of leaf9] {\footnotesize $4$};
+\node[below=0mm of leaf10] {\footnotesize $8$};
+\node[below=0mm of leaf11] {\footnotesize $3$};
+\node[below=0mm of leaf12] {\footnotesize $6$};
+
+\end{tikzpicture} \\
+\graytext{a two-player zero-sum game tree}
+\end{center}
+\end{frame}
+
+\begin{frame}[fragile]
+  \begin{thmboxtop}
+    \begin{lstlisting}[style=mypython]
+def mmsearch(state: State, depth: int, is_max: bool) -> Tuple[float, Optional[Action]]:
+    # base case
+    if depth == 0 or state.is^{(t)}erminal():
+        return state.evaluate(), None
+    
+    if is_max:
+        # maximizing player
+        max_eval = float('-inf')
+        best_action = None
+        for action in state.get_actions():
+            next_state = state.apply(action)
+            eval, _ = mmsearch(next_state, depth - 1, False)
+            if eval > max_eval:
+                max_eval = eval
+                best_action = action
+        return max_eval, best_action
+\end{lstlisting}
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}[fragile]
+\begin{thmboxbot}
+    \begin{lstlisting}[style=mypython]
+    if is_max:
+        # maximizing player
+        max_eval = float('-inf')
+        best_action = None
+        for action in state.get_actions():
+            next_state = state.apply(action)
+            eval, _ = mmsearch(next_state, depth - 1, False)
+            if eval > max_eval:
+                max_eval = eval
+                best_action = action
+        return max_eval, best_action
+\end{lstlisting}
+\end{thmboxbot}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large \highlight{\alpha/\beta\textbf{-pruning}} \\
+    \normalsize\color{gray}{reduces the computational time of min-max}
+\end{center}
+    
+\end{frame}
+
+
+
+\begin{frame}{Algorithms: Zero-Sum Turn-Based Games}{$\alpha/\beta$-Pruning}
+Define the following quantities for each state, $s$: \\~\\[2mm]
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlightc{myred}{\textbf{alpha}} \\[2mm]
+\color{myred}\Large $\alpha$\color{black}$_s$ \\[2mm]
+\small \color{black} maximum value \\ at $s$ thus far \\
+\small (initially $-\infty$)
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlightc{mycyan}{\textbf{beta}} \\[2mm]
+\color{mycyan}\Large $\beta$\color{black}$_s$ \\[2mm]
+\small \color{black} minimum value \\ at $s$ thus far \\
+(initially $\infty$)
+\end{minipage}
+\end{frame}
+
+
+\begin{frame}{Algorithms: Zero-Sum Turn-Based Games}{$\alpha/\beta$-Pruning: $\alpha$-Cuts}
+If the \highlightc{myred}{\textsf{maximizer}} is the turn-taker at $s$, then \color{myred}$\alpha$\color{black}$_{s}$ \color{black} increases to the maximum value of $s$'s successors as they are explored, and \color{mycyan} $\beta$\color{black}$_s = $\color{mycyan}$\beta$\color{black}$_{\textsf{pnt}(s)}$ \color{black}.
+\begin{figure}
+\centering
+\tikzset{
+solid node/.style={regular polygon, regular polygon sides=3, draw,inner sep=1.5,fill=myred, minimum size=5mm},
+hollow node/.style={regular polygon, regular polygon sides=3, rotate=180, draw,inner sep=1.5, fill=mycyan, minimum size=5mm},
+clear
+node/.style={}
+}
+
+\begin{tikzpicture}[scale=1.5,font=\footnotesize, thick]
+\tikzstyle{level 1}=[level distance=12mm, sibling distance=14mm]
+\tikzstyle{level 2}=[level distance=12mm, sibling distance=14mm]
+
+\node(0)[hollow node,label=left:{\color{mycyan}$\beta$\color{black}$_{\textsf{pnt}(s)}$ \color{black} $\leftarrow \cancel{14}, \cancel{12}, 5$}]{}
+child{node[clear node, label=below:{$14$}]{}}
+child{node[clear node, label=below:{$12$}]{}}
+child{node[clear node, label=below:{$5$}]{}}
+child{node[solid node, label=right:{\color{myred}$\alpha$\color{black}$_{s}$ \color{black}$\leftarrow \cancel{2}, \cancel{4}, 9$}]{$s$}
+child{node[hollow node, label=above:{$2$}]{}}
+child{node[hollow node, label=above:{$4$}]{}}
+child{node[hollow node, label=above:{$9$}]{}}
+child{node[clear node, label=above:{}]{}  edge from parent[dashed]}
+child{node[clear node, label=above:{}]{}  edge from parent[dashed]}
+}
+child{node[clear node, label=above:{}]{} edge from parent[dashed]}
+child{node[clear node, label=above:{}]{}  edge from parent[dashed]};
+
+\node at (1.5, -1.5) {$/$};
+\node at (1.35, -1.75) {$/$};
+
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+\graytext{as \highlightc{myred}{\color{black}\textsf{maximizer}} searches $s$'s children, he/she increases $\color{myred}\alpha\color{black}_s$}
+\end{center}
+If \color{myred}$\alpha$\color{black}$_{s}$ \color{black} increases beyond \color{mycyan}$\beta$\color{black}$_{s}$ \color{black}, then $s$ unreachable under perfect play.
+\end{frame}
+
+\begin{frame}{Algorithms: Zero-Sum Turn-Based Games}{$\alpha/\beta$-Pruning: $\beta$-Cuts}
+If the \highlightc{mycyan}{\textsf{minimizer}} is the turn-taker at $s$, then \color{mycyan}$\beta$\color{black}$_{s}$ \color{black} decreases to the minimum value of $s$'s successors as they are explored, and \color{myred} $\alpha$\color{black}$_s = $\color{myred}$\alpha$\color{black}$_{\textsf{pnt}(s)}$ \color{black}.
+\begin{figure}
+\tikzset{
+solid node/.style={regular polygon, regular polygon sides=3 ,draw,inner sep=1.5,fill=myred, minimum size=5mm},
+hollow node/.style={regular polygon, regular polygon sides=3, rotate=180, draw,inner sep=1.5, fill=mycyan, minimum size=5mm},
+clear
+node/.style={}
+}
+
+\begin{tikzpicture}[scale=1.5,font=\footnotesize, thick]
+\tikzstyle{level 1}=[level distance=12mm, sibling distance=14mm]
+\tikzstyle{level 2}=[level distance=12mm, sibling distance=14mm]
+
+\node(0)[solid node,label=right:{\color{myred}$\alpha$\color{black}$_{\text{pnt}(s)} = \cancel{4}, \cancel{6}, 7$}]{}
+child{node[clear node, label=below:{$4$}]{}}
+child{node[clear node, label=below:{$6$}]{}}
+child{node[clear node, label=below:{$7$}]{}}
+child{node[hollow node, label=left:{\color{mycyan}$\beta$\color{black}$_s = \cancel{9},\cancel{8}, 3$}]{$s$}
+child{node[solid node, label=below:{$9$}]{}}
+child{node[solid node, label=below:{$8$}]{}}
+child{node[solid node, label=below:{$3$}]{}}
+child{node[clear node, label=above:{}]{}  edge from parent[dashed]}
+child{node[clear node, label=above:{}]{}  edge from parent[dashed]}
+}
+child{node[clear node, label=above:{}]{} edge from parent[dashed]}
+child{node[clear node, label=above:{}]{}  edge from parent[dashed]};
+
+\node at (1.5, -1.5) {$/$};
+\node at (1.35, -1.75) {$/$};
+
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+\graytext{as \highlightc{myblue}{\color{black}\textsf{minimizer}} searches $s$'s children, he/she decreases $\color{myblue}\beta\color{black}_s$}
+\end{center}
+If \color{mycyan}$\beta$\color{black}$_{s}$ \color{black} decreases beyond \color{myred}$\alpha$\color{black}$_{s}$ \color{black}, then $s$ unreachable under perfect play.
+\end{frame}
+
+\begin{frame}[fragile]
+  \begin{thmboxtop}
+    \begin{lstlisting}[style=mypython]
+def absearch(state: State, depth: int, alpha: float, beta: float, 
+            is_max: bool) -> Tuple[float, Optional[Action]]:
+    # base case
+    if depth == 0 or state.is^{(t)}erminal():
+        return state.evaluate(), None
+    
+    best_action = None
+    if is_max:
+        max_eval = float('-inf')
+        for action in state.get_actions():
+            eval, _ = mmsearch(state.apply(action), depth - 1, alpha, beta, False)
+            if eval > max_eval:
+                max_eval, best_action = eval, action
+            alpha = max(alpha, eval)
+            if beta <= alpha:
+                break  # beta cutoff
+        return max_eval, best_action
+\end{lstlisting}
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}[fragile]
+\begin{thmboxbot}
+\begin{lstlisting}[style=mypython]
+    else:
+        min_eval = float('inf')
+        for action in state.get_actions():
+            eval, _ = minimax(state.apply(action), depth - 1, alpha, beta, True)
+            if eval < min_eval:
+                min_eval, best_action = eval, action
+            beta = min(beta, eval)
+            if beta <= alpha:
+                break  # alpha cutoff
+        return min_eval, best_action
+\end{lstlisting}
+\end{thmboxbot}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large
+    \highlight{\textbf{max}^N}\\[1mm]
+    \normalsize\color{gray}generalizes min-max for $N$-player\\ non-zero sum games
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large
+    \highlight{\textbf{monte-carlo tree search}} \\[1mm]
+    \normalsize\color{gray} an anytime algorithm for $N$-player games \\ with stochastic dynamics
+\end{center}
+\end{frame}
+
+\begin{frame}{Algorithms: Zero-Sum Turn-Based Games}{Monte-Carlo Tree Search}
+\begin{minipage}[t]{0.5\textwidth}
+\centering
+\highlight{\textbf{selection}} \\
+\graytext{traverse using a hedging policy \\[-1mm]
+until a node has unexplored children}
+\begin{figure}
+\centering
+\begin{tikzpicture}[thick, black, scale=0.45]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+regular polygon, regular polygon sides=3,
+]
+
+\tikzstyle{leaf}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+circle
+]
+
+\tikzstyle{blank}=[
+draw = black,
+thick,
+fill = white,
+draw=white,
+inner sep = 0,
+minimum size = 2mm,
+circle
+]
+
+% Root Node (Level 1)
+\node[state, triangle, fill=myyellow] at (0,0) (a1) {};
+
+\node[state, rotate=180, fill=lightgray] at (-3,-2) (b1) {};
+\node[state, rotate=180, fill=myyellow!50] at (3,-2) (b2) {};
+
+\node[state, fill=gray] at (-4.5,-4) (a21) {};
+\node[blank] at (-1.5,-4) (a22) {};
+\node[state, fill=myyellow] at (1.5,-4) (a23) {};
+\node[state, fill=gray] at (4.5,-4) (a24) {};
+
+
+\node[blank] at (-5.5,-7) (l1) {};
+\node[blank] at (-3.5,-7) (l2) {};
+\node[blank] at (-2.5,-7) (l3) {};
+\node[blank] at (-0.5,-7) (l4) {};
+
+\node[blank] at (0.5,-7) (l5) {};
+\node[state, rotate=180, fill=white, draw=white] at (2.5,-7) (l6) {};
+\node[blank] at (4.5,-7) (l7) {};
+
+\node[blank] at (1.75,-10) (ll1) {};
+\node[blank] at (3.25,-10) (ll2) {};
+
+\path (l6) -- coordinate[midway] (midl6_ll1) (ll1);
+\path (l6) -- coordinate[midway] (midl6_ll2) (ll2);
+
+\draw[->, white] (l6) edge (midl6_ll1);
+\draw[white, decorate, ->, decoration={snake, amplitude=1mm, segment length=2.5mm}] (midl6_ll1) -- ++(0,-1.5) node[leaf, draw=white] {\color{white}$r$};
+
+\draw[->, white] (l6) edge (midl6_ll2);
+
+
+% level 0-1
+\draw[->] (a1) edge node[midway, fill=white, draw=black, rectangle] {} (b1);
+\draw[->, myyellow] (a1) edge node[midway, fill=white, draw=myyellow, rectangle] {} (b2);
+
+% level 1-2
+
+\draw[->] (b1) edge node[midway, fill=white, draw=black, rectangle] {} (a21);
+\path (b1) -- coordinate[midway] (mid1_a22) (a22);
+\draw[->] (b1) edge (mid1_a22);
+%\draw[->] (b1) edge node[midway, fill=white, draw=black, rectangle] {} (a22);
+
+\draw[->, myyellow] (b2) edge node[midway, fill=white, draw=myyellow, rectangle] {} (a23);
+\draw[->] (b2) edge node[midway, fill=white, draw=black, rectangle] {} (a24);
+
+
+% level 2-3
+
+\path (a21) -- coordinate[midway] (mid21_l1) (l1);
+\draw[->] (a21) edge (mid21_l1);
+
+\path (a21) -- coordinate[midway] (mid21_l2) (l2);
+\draw[->] (a21) edge (mid21_l2) (l2);
+
+\path (a23) -- coordinate[midway] (mid23_l5) (l5);
+\draw[->] (a23) edge (mid23_l5);
+
+\path (a23) -- coordinate[midway] (mid23_l6) (l6);
+\draw[->, black] (a23) edge (mid23_l6);
+
+\path (a24) -- coordinate[midway] (mid24_l7) (l7);
+\draw[white, ->] (a24) edge (mid24_l7);
+
+\end{tikzpicture}
+\end{figure}
+\end{minipage}%
+\begin{minipage}[t]{0.5\textwidth}
+\centering
+\highlight{\textbf{expansion}} \\
+\graytext{expand an unexplored child \\[-1mm]
+initialize $n$ and $\hat{q}$}
+\begin{figure}
+\centering
+\begin{tikzpicture}[thick, black, scale=0.45]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+regular polygon, regular polygon sides=3,
+]
+
+\tikzstyle{leaf}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+circle
+]
+
+\tikzstyle{blank}=[
+draw = black,
+thick,
+fill = white,
+draw=white,
+inner sep = 0,
+minimum size = 2mm,
+circle
+]
+
+% Root Node (Level 1)
+\node[state, triangle, fill=myyellow] at (0,0) (a1) {};
+
+\node[state, rotate=180, fill=lightgray] at (-3,-2) (b1) {};
+\node[state, rotate=180, fill=myyellow!50] at (3,-2) (b2) {};
+
+\node[state, fill=gray] at (-4.5,-4) (a21) {};
+\node[blank] at (-1.5,-4) (a22) {};
+\node[state, fill=myyellow] at (1.5,-4) (a23) {};
+\node[state, fill=gray] at (4.5,-4) (a24) {};
+
+
+\node[blank] at (-5.5,-7) (l1) {};
+\node[blank] at (-3.5,-7) (l2) {};
+\node[blank] at (-2.5,-7) (l3) {};
+\node[blank] at (-0.5,-7) (l4) {};
+
+\node[blank] at (0.5,-7) (l5) {};
+\node[state, rotate=180, fill=myyellow!50] at (2.5,-7) (l6) {};
+\node[blank] at (4.5,-7) (l7) {};
+
+\node[blank] at (1.75,-10) (ll1) {};
+\node[blank] at (3.25,-10) (ll2) {};
+
+\path (l6) -- coordinate[midway] (midl6_ll1) (ll1);
+\path (l6) -- coordinate[midway] (midl6_ll2) (ll2);
+
+\draw[->, black] (l6) edge (midl6_ll1);
+\draw[white, decorate, ->, decoration={snake, amplitude=1mm, segment length=2.5mm}] (midl6_ll1) -- ++(0,-1.5) node[leaf, draw=white] {\color{white}$r$};
+
+\draw[->] (l6) edge (midl6_ll2);
+
+
+% level 0-1
+\draw[->] (a1) edge node[midway, fill=white, draw=black, rectangle] {} (b1);
+\draw[->, myyellow] (a1) edge node[midway, fill=white, draw=myyellow, rectangle] {} (b2);
+
+% level 1-2
+
+\draw[->] (b1) edge node[midway, fill=white, draw=black, rectangle] {} (a21);
+\path (b1) -- coordinate[midway] (mid1_a22) (a22);
+\draw[->] (b1) edge (mid1_a22);
+%\draw[->] (b1) edge node[midway, fill=white, draw=black, rectangle] {} (a22);
+
+\draw[->, myyellow] (b2) edge node[midway, fill=white, draw=myyellow, rectangle] {} (a23);
+\draw[->] (b2) edge node[midway, fill=white, draw=black, rectangle] {} (a24);
+
+
+% level 2-3
+
+\path (a21) -- coordinate[midway] (mid21_l1) (l1);
+\draw[->] (a21) edge (mid21_l1);
+
+\path (a21) -- coordinate[midway] (mid21_l2) (l2);
+\draw[->] (a21) edge (mid21_l2) (l2);
+
+\path (a23) -- coordinate[midway] (mid23_l5) (l5);
+\draw[->] (a23) edge (mid23_l5);
+
+\draw[->, myyellow] (a23) edge node[midway, fill=white, draw=myyellow, rectangle] {} (l6);
+
+\path (a24) -- coordinate[midway] (mid24_l7) (l7);
+\draw[->] (a24) edge (mid24_l7);
+
+\end{tikzpicture}
+\end{figure}
+
+\end{minipage}
+
+\end{frame}
+
+\begin{frame}{Algorithms: Zero-Sum Turn-Based Games}{Monte-Carlo Tree Search}
+\begin{minipage}[t]{0.5\textwidth}
+\centering
+\highlight{\textbf{simulation}} \\
+\graytext{traverse using the random policy\\[-1mm]
+until a terminal node is reached}
+\begin{figure}
+\centering
+
+\begin{tikzpicture}[thick, black, scale=0.45]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+regular polygon, regular polygon sides=3,
+]
+
+\tikzstyle{leaf}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+circle
+]
+
+\tikzstyle{blank}=[
+draw = black,
+thick,
+fill = white,
+draw=white,
+inner sep = 0,
+minimum size = 2mm,
+circle
+]
+
+% Root Node (Level 1)
+\node[state, triangle, fill=myyellow] at (0,0) (a1) {};
+
+\node[state, rotate=180, fill=lightgray] at (-3,-2) (b1) {};
+\node[state, rotate=180, fill=myyellow!50] at (3,-2) (b2) {};
+
+\node[state, fill=gray] at (-4.5,-4) (a21) {};
+\node[blank] at (-1.5,-4) (a22) {};
+\node[state, fill=myyellow] at (1.5,-4) (a23) {};
+\node[state, fill=gray] at (4.5,-4) (a24) {};
+
+
+\node[blank] at (-5.5,-7) (l1) {};
+\node[blank] at (-3.5,-7) (l2) {};
+\node[blank] at (-2.5,-7) (l3) {};
+\node[blank] at (-0.5,-7) (l4) {};
+
+\node[blank] at (0.5,-7) (l5) {};
+\node[state, rotate=180, fill=myyellow!50] at (2.5,-7) (l6) {};
+\node[blank] at (4.5,-7) (l7) {};
+
+\node[blank] at (1.75,-10) (ll1) {};
+\node[blank] at (3.25,-10) (ll2) {};
+
+\path (l6) -- coordinate[midway] (midl6_ll1) (ll1);
+\path (l6) -- coordinate[midway] (midl6_ll2) (ll2);
+
+\draw[myyellow] (l6) edge (midl6_ll1);
+\draw[myyellow, decorate, ->, decoration={snake, amplitude=1mm, segment length=2.5mm}] (midl6_ll1) -- ++(0,-1.5) node[leaf, draw=black, fill=gray] {\color{white}$r$};
+
+\draw[->] (l6) edge (midl6_ll2);
+
+
+% level 0-1
+\draw[->] (a1) edge node[midway, fill=white, draw=black, rectangle] {} (b1);
+\draw[->, myyellow] (a1) edge node[midway, fill=white, draw=myyellow, rectangle] {} (b2);
+
+% level 1-2
+
+\draw[->] (b1) edge node[midway, fill=white, draw=black, rectangle] {} (a21);
+\path (b1) -- coordinate[midway] (mid1_a22) (a22);
+\draw[->] (b1) edge (mid1_a22);
+%\draw[->] (b1) edge node[midway, fill=white, draw=black, rectangle] {} (a22);
+
+\draw[->, myyellow] (b2) edge node[midway, fill=white, draw=myyellow, rectangle] {} (a23);
+\draw[->] (b2) edge node[midway, fill=white, draw=black, rectangle] {} (a24);
+
+
+% level 2-3
+
+\path (a21) -- coordinate[midway] (mid21_l1) (l1);
+\draw[->] (a21) edge (mid21_l1);
+
+\path (a21) -- coordinate[midway] (mid21_l2) (l2);
+\draw[->] (a21) edge (mid21_l2) (l2);
+
+\path (a23) -- coordinate[midway] (mid23_l5) (l5);
+\draw[->] (a23) edge (mid23_l5);
+
+\draw[->, myyellow] (a23) edge node[midway, fill=white, draw=myyellow, rectangle] {} (l6);
+
+\path (a24) -- coordinate[midway] (mid24_l7) (l7);
+\draw[->] (a24) edge (mid24_l7);
+
+\end{tikzpicture}
+\end{figure}
+\end{minipage}%
+\begin{minipage}[t]{0.5\textwidth}
+\centering
+\highlight{\textbf{back-propagation}} \\
+\graytext{get the reward and reverse \\[-1mm]
+update $n$ and $\hat{q}$}
+\begin{figure}
+\centering
+\begin{tikzpicture}[thick, black, scale=0.45]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+regular polygon, regular polygon sides=3,
+]
+
+\tikzstyle{leaf}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 6mm,
+circle
+]
+
+\tikzstyle{blank}=[
+draw = black,
+thick,
+fill = white,
+draw=white,
+inner sep = 0,
+minimum size = 2mm,
+circle
+]
+
+
+
+
+% Root Node (Level 1)
+\node[state, triangle, fill=myyellow] at (0,0) (a1) {};
+
+\node[state, rotate=180, fill=lightgray] at (-3,-2) (b1) {};
+\node[state, rotate=180, fill=myyellow!50] at (3,-2) (b2) {};
+
+\node[state, fill=gray] at (-4.5,-4) (a21) {};
+\node[blank] at (-1.5,-4) (a22) {};
+\node[state, fill=myyellow] at (1.5,-4) (a23) {};
+\node[state, fill=gray] at (4.5,-4) (a24) {};
+
+
+\node[blank] at (-5.5,-7) (l1) {};
+\node[blank] at (-3.5,-7) (l2) {};
+\node[blank] at (-2.5,-7) (l3) {};
+\node[blank] at (-0.5,-7) (l4) {};
+
+\node[blank] at (0.5,-7) (l5) {};
+\node[state, rotate=180, fill=myyellow!50] at (2.5,-7) (l6) {};
+\node[blank] at (4.5,-7) (l7) {};
+
+\node[blank] at (1.75,-10) (ll1) {};
+\node[blank] at (3.25,-10) (ll2) {};
+
+\path (l6) -- coordinate[midway] (midl6_ll1) (ll1);
+\path (l6) -- coordinate[midway] (midl6_ll2) (ll2);
+
+\draw[<-, myyellow] (l6) edge (midl6_ll1);
+\draw[myyellow, decorate, decoration={snake, amplitude=1mm, segment length=2.5mm}] (midl6_ll1) -- ++(0,-1.5) node[leaf, draw=black, fill=gray] {\color{white}$r$};
+
+\draw[->] (l6) edge (midl6_ll2);
+
+
+% level 0-1
+\draw[->] (a1) edge node[midway, fill=white, draw=black, rectangle] {} (b1);
+\draw[<-, myyellow] (a1) edge node[midway, fill=white, draw=myyellow, rectangle] {} (b2);
+
+% level 1-2
+
+\draw[->] (b1) edge node[midway, fill=white, draw=black, rectangle] {} (a21);
+\path (b1) -- coordinate[midway] (mid1_a22) (a22);
+\draw[->] (b1) edge (mid1_a22);
+%\draw[->] (b1) edge node[midway, fill=white, draw=black, rectangle] {} (a22);
+
+\draw[<-, myyellow] (b2) edge node[midway, fill=white, draw=myyellow, rectangle] {} (a23);
+\draw[->] (b2) edge node[midway, fill=white, draw=black, rectangle] {} (a24);
+
+
+% level 2-3
+
+\path (a21) -- coordinate[midway] (mid21_l1) (l1);
+\draw[->] (a21) edge (mid21_l1);
+
+\path (a21) -- coordinate[midway] (mid21_l2) (l2);
+\draw[->] (a21) edge (mid21_l2) (l2);
+
+\path (a23) -- coordinate[midway] (mid23_l5) (l5);
+\draw[->] (a23) edge (mid23_l5);
+
+\draw[<-, myyellow] (a23) edge node[midway, fill=white, draw=myyellow, rectangle] {} (l6);
+
+\path (a24) -- coordinate[midway] (mid24_l7) (l7);
+\draw[->] (a24) edge (mid24_l7);
+
+\end{tikzpicture}
+\end{figure}
+
+\end{minipage}
+
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large{\highlight{\textbf{sliding-window}}\\\highlight{\textbf{monte-carlo tree search}}}\\[1mm]
+    \normalsize\color{gray} generalizes monte-carlo tree search\\for non-stationary agents
+\end{center}
+\end{frame}
+
+\begin{frame}
+Rather than keeping track of the average reward across \textit{all} past iterations, we only average over the most recent iterations, discarding older ones.
+\vspace{-2mm}
+\begin{center}
+\begin{tikzpicture}[>=stealth, font=\small]
+  % Parameters
+  \def\R{1.7}          % ring radius
+  \def\r{0.95}         % inner radius
+  \def\N{8}            % number of slots
+  \def\filled{3}       % number of filled slots (tail..head-1)
+
+  % Draw slots as arc wedges
+  \foreach \i in {0,...,7} {
+    \pgfmathsetmacro{\startA}{90 - \i * 360/\N}
+    \pgfmathsetmacro{\endA}{90 - (\i+1) * 360/\N}
+    % filled slots: indices 0,1,2 (between tail=0 and head=3)
+    \pgfmathsetmacro{\isFilled}{ifthenelse(\i < \filled, 1, 0)}
+    \ifnum\i<\filled
+      \fill[black!18] (\startA:\r) arc[start angle=\startA, end angle=\endA, radius=\r]
+        -- (\endA:\R) arc[start angle=\endA, end angle=\startA, radius=\R] -- cycle;
+    \else
+      \fill[black!5] (\startA:\r) arc[start angle=\startA, end angle=\endA, radius=\r]
+        -- (\endA:\R) arc[start angle=\endA, end angle=\startA, radius=\R] -- cycle;
+    \fi
+    \draw[black!30] (\startA:\r) arc[start angle=\startA, end angle=\endA, radius=\r]
+      -- (\endA:\R) arc[start angle=\endA, end angle=\startA, radius=\R] -- cycle;
+  }
+
+  % Byte labels in filled slots
+  \foreach \i/\lbl in {0/\texttt{+3}, 1/\texttt{-7}, 2/\texttt{+14}} {
+    \pgfmathsetmacro{\midA}{90 - (\i + 0.5) * 360/\N}
+    \pgfmathsetmacro{\midR}{(\R+\r)/2}
+    \node[font=\footnotesize\bfseries] at (\midA:\midR) {\lbl};
+  }
+
+  % HEAD arrow (slot 3, index = next write position)
+  \pgfmathsetmacro{\headA}{90 - 3.5 * 360/\N}
+  \draw[->, thick, black!55]
+    (\headA:{\R+0.55}) -- (\headA:{\R+0.1});
+  \node[font=\footnotesize\bfseries, black!55] at (\headA:{\R+0.85})
+    {\textbf{head}};
+
+  % Center label
+  \node[font=\footnotesize, align=center, black!60] at (0,0)
+    {$\hat{q} = $\texttt{ +10}\\$n=$\texttt{ 3}};
+
+    \node[text width=5cm, align=center] at (0,-3) {\graytext{add new reward (\texttt{+2}) to $\hat{q}$}\\[-1mm]\graytext{increase $n$}};
+
+\begin{scope}[xshift=5cm]
+ % Draw slots as arc wedges (all filled)
+  \foreach \i in {0,...,7} {
+    \pgfmathsetmacro{\startA}{90 - \i * 360/\N}
+    \pgfmathsetmacro{\endA}{90 - (\i+1) * 360/\N}
+    \fill[black!18] (\startA:\r) arc[start angle=\startA, end angle=\endA, radius=\r]
+      -- (\endA:\R) arc[start angle=\endA, end angle=\startA, radius=\R] -- cycle;
+    \draw[black!30] (\startA:\r) arc[start angle=\startA, end angle=\endA, radius=\r]
+      -- (\endA:\R) arc[start angle=\endA, end angle=\startA, radius=\R] -- cycle;
+  }
+
+  % Byte labels in all 8 slots
+  \foreach \i/\lbl in {0/\texttt{+3}, 1/\texttt{-7}, 2/\texttt{+14}, 3/\texttt{+2},
+                        4/\texttt{-1}, 5/\texttt{+9}, 6/\texttt{-4}, 7/\texttt{+6}} {
+    \pgfmathsetmacro{\midA}{90 - (\i + 0.5) * 360/\N}
+    \pgfmathsetmacro{\midR}{(\R+\r)/2}
+    \node[font=\footnotesize\bfseries] at (\midA:\midR) {\lbl};
+  }
+
+  % HEAD arrow pointing at slot 1 (where -7 is)
+  \pgfmathsetmacro{\headA}{90 - 0.5 * 360/\N}
+  \draw[->, thick, black!55]
+    (\headA:{\R+0.55}) -- (\headA:{\R+0.1});
+  \node[font=\footnotesize\bfseries, black!55] at (\headA:{\R+0.9})
+    {\textbf{head}};
+
+  % Center label
+  \node[font=\footnotesize, align=center, black!60] at (0,0)
+    {$\hat{q}=$\texttt{ +22}\\$n=$\texttt{ 8}};
+
+    \node[text width=5cm, align=center] at (0,-3) {\graytext{subtract old reward (\texttt{+3}) from $\hat{q}$}\\[-1mm]\graytext{add new reward (\texttt{+5})}};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\vspace{-8mm}
+\begin{center}
+\graytext{a circular buffer keeps a running average of the last few rewards} \\
+\end{center}
+This allows the estimate to adapt over time, making it better suited for non-stationary agents or environments.
+\end{frame}
+
+
+
+\end{document}

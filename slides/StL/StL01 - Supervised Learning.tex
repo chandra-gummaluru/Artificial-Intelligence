@@ -1,0 +1,395 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+% title
+\title{Decision Trees}
+\subtitle{Statistical Learning}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Statistical Learning]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+\begin{frame}
+  \maketitle
+\end{frame}
+
+\begin{frame}{Decision Trees}
+A decision tree is a simple model used for classification problems.
+\\~\\
+Consider a classification problem where $\mathcal{X} = \lbrace 0, \dots, 9 \rbrace^2$, $\mathcal{Y} = \lbrace 0,1,2 \rbrace$.
+and suppose we are given
+\begin{multline*}
+    \mathcal{D} = \left\lbrace \left(\begin{bmatrix} 1 \\ 1 \end{bmatrix}, 0\right), \left(\begin{bmatrix} 1 \\ 2 \end{bmatrix}, 0\right), \left(\begin{bmatrix} 2 \\ 1 \end{bmatrix}, 0\right), \left(\begin{bmatrix} 4 \\ 1 \end{bmatrix}, 1\right), \left(\begin{bmatrix} 4 \\ 2 \end{bmatrix}, 1\right), \right. \\ \left. \left(\begin{bmatrix} 6 \\ 1 \end{bmatrix}, 2\right), \left(\begin{bmatrix} 1 \\ 5 \end{bmatrix}, 2\right), \left(\begin{bmatrix} 4 \\ 4 \end{bmatrix}, 2\right), \left(\begin{bmatrix} 6 \\ 2 \end{bmatrix}, 2\right), \left(\begin{bmatrix} 2 \\ 4 \end{bmatrix}, 2\right) \right\rbrace.
+\end{multline*}
+\end{frame}
+\begin{frame}{Decision Trees}
+We can plot the points in $\mathcal{D}$:
+    
+\begin{figure}[H]
+    \centering
+\begin{tikzpicture}
+
+\draw[thick, help lines, color=gray!30, dashed] (-0.1,-0.1) grid (6.9,5.9);
+\draw[thick, ->] (0,0)--(7,0) node[below]{$x_1$};
+\draw[thick, ->] (0,0)--(0,6) node[left]{$x_2$};
+
+\draw[thick, fill=gray] (1,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[thick, fill=gray] (1,2) circle (2mm) node {\color{white}0\color{black}};
+\draw[thick, fill=gray] (2,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[thick, fill=gray!40] (4,1) circle (2mm) node {\color{white}1\color{black}};
+\draw[thick, fill=gray!40] (4,2) circle (2mm) node {\color{white}1\color{black}};
+\draw[thick, fill=white] (6,1) circle (2mm) node {\color{black}2\color{black}};
+\draw[thick, fill=white] (1,5) circle (2mm) node {\color{black}2\color{black}};
+\draw[thick, fill=white] (4,4) circle (2mm) node {\color{black}2\color{black}};
+\draw[thick, fill=white] (6,2) circle (2mm) node {\color{black}2\color{black}};
+\draw[thick, fill=white] (2,4) circle (2mm) node {\color{black}2\color{black}};
+
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+\begin{frame}{Decision Trees}
+A possible decision tree is shown below:
+    \begin{figure}[H]
+    \centering
+            \begin{tikzpicture}[
+            auto,
+            node distance = 1cm,
+            thick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            minimum size = 0.5cm
+        ]
+        
+        \node[state, minimum size = 1.4cm] (C1) at (0, 0) {$x_2 \leq 3$};
+        
+        \node[state, minimum size = 1.4cm] (C2) at (2, -2) {$x_1 \leq 3$};
+        \node[state] (l1) at (-2, -2) {2};
+        
+        \node[state, fill=gray] (l2) at (3, -4) {\color{white}0\color{black}};
+        \node[state] (C3) at (1, -4) {$x_1 \leq 5$};
+        
+        \path (C1) edge node[left] {no} (l1);
+        \path (C1) edge node[right] {yes} (C2);
+        
+        \path (C2) edge node[right] {no} (l2);
+        \path (C2) edge node[left] {yes} (C3);
+        
+        \node[state, fill=gray!40] (l3) at (2, -6) {1};
+        \node[state, fill=white] (l4) at (0, -6) {2};
+        \path (C3) edge node[right] {yes} (l3);
+        \path (C3) edge node[left] {no} (l4);
+        
+            \end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Decision Trees}
+The decision tree will split $\mathcal{D}$ as follows:
+    \begin{figure}
+     \centering
+ \begin{tikzpicture}[thick]
+
+\draw[help lines, color=gray!30, dashed] (-0.1,-0.1) grid (6.9,5.9);
+\draw[->] (0,0)--(7,0) node[right]{$x_1$};
+\draw[->] (0,0)--(0,6) node[above]{$x_2$};
+
+\visible<2->{\draw[dashed] (7,3) -- (0,3);}
+
+\visible<4>{
+\draw[dashed] (3,0) -- (3,3);
+}
+\visible<5->{
+\draw[dashed, fill=gray, fill opacity=0.5] (0,0) -- (3,0) -- (3,3) -- (0,3) -- cycle;
+}
+\visible<6-7>{
+\draw[dashed] (5,0) -- (5,3);
+}
+\visible<8->{\draw[dashed, fill=gray!40, fill opacity=0.5] (3,0) -- (5,0) -- (5,3) -- (3,3) -- cycle;}
+
+
+\draw[fill=gray] (1,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray] (1,2) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray] (2,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray!40] (4,1) circle (2mm) node {\color{white}1\color{black}};
+\draw[fill=gray!40] (4,2) circle (2mm) node {\color{white}1\color{black}};
+\draw[fill=white] (6,1) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (1,5) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (4,4) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (6,2) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (2,4) circle (2mm) node {\color{black}2\color{black}};
+
+
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Structure of a Decision Tree}
+Each vertex in a decision tree is either:
+\begin{enumerate}
+    \item<2-> a condition vertex: a vertex that sorts points based on a question
+    \item<3-> a decision vertex: a vertex that assigns all points a specific class
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Building a Decision Tree}
+Building decision tree is non-trivial:
+\begin{itemize}
+    \item more condition vertices improve discrimination
+    \item less condition vertices improve generalization
+\end{itemize}
+We want to find minimum \# of condition vertices (or questions) needed to ``sufficiently discriminate`` (identity the class of every point in $\mathcal{D}$).
+\end{frame}
+
+\begin{frame}{Building a Decision Tree}
+Consider determining the class of a randomly chosen target point.
+\\~\\
+If we ask a $K$-ary question about the points in \(\mathcal{D}\), we can form $K$ subsets, \(\mathcal{D}^{(1)}, \dots, \mathcal{D}^{(K)}\), using the answers, where $|\mathcal{D}^{(k)}| \in \lbrace 0, \dots, |\mathcal{D}|\rbrace$, and
+\[|\mathcal{D}| = \sum_{k=1}^{K}|\mathcal{D}^{(k)}|.\]
+\end{frame}
+
+\begin{frame}{Building a Decision Tree: A Special Case}
+    \begin{figure}[H]
+    \centering
+\begin{tikzpicture}
+
+\draw[thick, help lines, color=gray!30, dashed] (-0.1,-0.1) grid (6.9,5.9);
+\draw[thick, ->] (0,0)--(7,0) node[below]{$x_1$};
+\draw[thick, ->] (0,0)--(0,6) node[left]{$x_2$};
+
+\draw[thick, fill=gray] (1,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[thick, fill=gray] (1,2) circle (2mm) node {\color{white}0\color{black}};
+\draw[thick, fill=gray] (2,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[thick, fill=gray!40] (4,1) circle (2mm) node {\color{white}1\color{black}};
+\draw[thick, fill=gray!40] (4,2) circle (2mm) node {\color{white}1\color{black}};
+\draw[thick, fill=white] (6,1) circle (2mm) node {\color{black}2\color{black}};
+\draw[thick, fill=white] (1,5) circle (2mm) node {\color{black}2\color{black}};
+\draw[thick, fill=white] (4,4) circle (2mm) node {\color{black}2\color{black}};
+\draw[thick, fill=white] (6,2) circle (2mm) node {\color{black}2\color{black}};
+\draw[thick, fill=white] (2,4) circle (2mm) node {\color{black}2\color{black}};
+
+\draw[very thick, <-] (3.5,5) -- (4,5.5) node[above right] {$x_1 \leq 3$};
+\draw[black, very thick, dashed] (3,0) -- (3,6);
+
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Building a Decision Tree: A Special Case}
+Suppose each point belongs to a unique class (i.e., the \# of classes is $|\mathcal{D}|$). 
+    \onslide<2->
+    \begin{figure}
+        \centering
+\begin{tikzpicture}[thick, scale=0.9]
+
+\draw[help lines, color=gray!30, dashed] (-0.1,-0.1) grid (6.9,5.9);
+\draw[->] (0,0)--(7,0) node[right]{$x_1$};
+\draw[->] (0,0)--(0,6) node[above]{$x_2$};
+
+\draw[fill=red!40] (1,1) circle (2.5mm) node {0};
+\draw[fill=cyan!40] (1,2) circle (2.5mm) node {1};
+\draw[fill=lime!40] (2,1) circle (2.5mm) node {2};
+\draw[fill=purple!40] (4,1) circle (2.5mm) node {3};
+\draw[fill=yellow!40] (4,2) circle (2.5mm) node {4};
+\draw[fill=brown!40] (6,1) circle (2.5mm) node {5};
+\draw[fill=black!40] (1,5) circle (2.5mm) node {\color{white}6\color{black}};
+\draw[fill=blue!40] (4,4) circle (2.5mm) node {7};
+\draw[fill=green!40] (6,2) circle (2.5mm) node {8};
+\draw[fill=white] (2,4) circle (2.5mm) node {9};
+
+\draw[black, dashed, very thick] (3,0) -- (3,6);
+\draw[very thick, <-] (3.5,5) -- (4,5.5) node[above right] {$x_1 \leq 3$};
+
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Building a Decision Tree: A Special Case}
+Before asking the question, there would be $|\mathcal{D}|$ possible guesses for the target point's class.
+\\~\\
+After asking the question, there would be either $|\mathcal{D}^{(1)}|, \dots, |\mathcal{D}^{(K-1)}|$, or $|\mathcal{D}^{(K)}|$ guesses, depending on the answer for the target point.
+\\~\\
+We want to minimize the \# of guesses needed in the worst-case, which would be $\max\left\lbrace |\mathcal{D}^{(1)}|, \dots, |\mathcal{D}^{(K)}|\right\rbrace$.
+\\~\\
+Given the constraints on $|\mathcal{D}^{(1)}|, \dots, |\mathcal{D}^{(K)}|$, we can show that $\max\left\lbrace |\mathcal{D}^{(1)}|, \dots, |\mathcal{D}^{(K)}|\right\rbrace$ is minimized when
+\[|\mathcal{D}^{(K)}| \in \left\lbrace \floor*{\frac{|\mathcal{D}|}{K}}, \ceil*{\frac{|\mathcal{D}|}{K}} \right\rbrace.\]
+Basically, the best question splits $\mathcal{D}$ into $K$ sets of (roughly) the same size.
+\end{frame}
+
+\begin{frame}{Building a Decision Tree: A Special Case}
+    \begin{thmbox}
+        Given a classification data-set, $\mathcal{D}$, in which the class of each point is unique (i.e., $|\textrm{out}(\mathcal{D})| = |\mathcal{D}|$), the class of a randomly chosen target point can be determined within $\ceil{\log_{K}(|\mathcal{D}|)}$ $K$-ary questions.
+    \end{thmbox}
+\end{frame}
+
+
+\begin{frame}{Building a Decision Tree: The General Case}
+Now suppose points do not necessarily belong to a unique class.
+ \begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[thick, scale=0.9]
+
+\draw[help lines, color=gray!30, dashed] (-0.1,-0.1) grid (5.9,5.9);
+\draw[->] (0,0)--(6,0) node[right]{$x_1$};
+\draw[->] (0,0)--(0,6) node[above]{$x_2$};
+
+\draw[fill=gray] (1,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray] (1,2) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray] (2,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray!40] (4,1) circle (2mm) node {\color{white}1\color{black}};
+\draw[fill=gray!40] (4,2) circle (2mm) node {\color{white}1\color{black}};
+\draw[fill=white] (6,1) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (1,5) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (4,4) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (6,2) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (2,4) circle (2mm) node {\color{black}2\color{black}};
+
+\draw[rotate around={90:(1.5,1)}] (1.5,1) ellipse (0.5cm and 1cm);
+\draw[rotate around={0:(1,3.5)}] (1,3.5) ellipse (0.5cm and 2cm);
+\draw[rotate around={0:(4,1.5)}] (4,1.5) ellipse (0.5cm and 1cm);
+\draw[rotate around={0:(6,1.5)}] (6,1.5) ellipse (0.5cm and 1cm);
+\draw[rotate around={90:(3,4)}] (3,4) ellipse (0.5cm and 1.5cm);
+
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+\begin{frame}{Building a Decision Tree: The General Case}
+For each class, $c$, we can partition $\mathcal{D}$ into $\ceil{1/p_c}$ subsets, w/ one subset containing all class $c$ points, where $p_c$ is the proportion of class $c$ points.
+\\~\\
+If the target point's class is $c$, we can confirm it within $\ceil{\log_K(\ceil{1/p_c})}$ $K$-ary questions. Thus, expected \# of questions needed is
+\[\sum_{c}p_c\ceil{\log_2(\ceil{1/p_c})}.\]
+\end{frame}
+
+\begin{frame}{Building a Decision Tree: The General Case}
+\begin{thmbox}
+The \highlight{\textbf{entropy}} of a random variable $X$ (in $K$-its), is defined as
+    \[H(X) = -\sum_{\forall x \in X}p_X(x)\log_K(p_X(x))\]
+The \highlight{\textbf{conditional entropy}} of a random variable, $X$, given a random variable $Y$ is
+    \[H(X|Y) = -\sum_{\forall y \in Y}\sum_{\forall x \in X}p_{X|Y}(x,y)\log_K(p_{X|Y}(x|y))\]
+The \highlight{\textbf{information gain}} from $Y$ is:
+    \[\text{IG}(X|Y) = H(X) - H(X|Y).\]
+\end{thmbox}
+\end{frame}
+
+\begin{frame}{Building a Decision Tree: The General Case}
+In the context of decision trees:
+    \begin{itemize}
+        \item<1-> $X$ is the class of a randomly chosen target point
+        \item<2-> $Y$ is the answer to a $K$-ary question for $X$
+    \end{itemize}
+We want to choose the question to maximize the information gained, i.e., to maximize $\text{IG}(X|Y)$.
+\end{frame}
+
+\begin{frame}{Building a Decision Tree: The General Case}
+For our example, with the condition, $x_1 \leq 3$, the information gained is ???.
+\begin{figure}[H]
+     \centering
+\begin{tikzpicture}[scale=0.9, thick]
+
+\draw[help lines, color=gray!30, dashed] (-0.1,-0.1) grid (6.9,5.9);
+\draw[->] (0,0)--(7,0) node[right]{$x_1$};
+\draw[->] (0,0)--(0,6) node[above]{$x_2$};
+
+\draw[fill=gray, opacity=0.5] (0,0)--(3,0)--(3,6)--(0,6) --cycle;
+
+\draw[fill=gray] (1,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray] (1,2) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray] (2,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray!40] (4,1) circle (2mm) node {\color{white}1\color{black}};
+\draw[fill=gray!40] (4,2) circle (2mm) node {\color{white}1\color{black}};
+\draw[fill=white] (6,1) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (1,5) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (4,4) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (6,2) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (2,4) circle (2mm) node {\color{black}2\color{black}};
+
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Building a Decision Tree: The General Case}
+For our example, with the condition, $x_2 \leq 3$, the information gained is ???.
+\begin{figure}[H]
+     \centering
+\begin{tikzpicture}[scale=0.9, thick]
+
+\draw[help lines, color=gray!30, dashed] (-0.1,-0.1) grid (6.9,5.9);
+\draw[->] (0,0)--(7,0) node[right]{$x_1$};
+\draw[->] (0,0)--(0,6) node[above]{$x_2$};
+
+\draw[fill=gray, opacity=0.5] (0,0)--(0,3)--(7,3)--(7,0) --cycle;
+
+\draw[fill=gray] (1,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray] (1,2) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray] (2,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray!40] (4,1) circle (2mm) node {\color{white}1\color{black}};
+\draw[fill=gray!40] (4,2) circle (2mm) node {\color{white}1\color{black}};
+\draw[fill=white] (6,1) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (1,5) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (4,4) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (6,2) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (2,4) circle (2mm) node {\color{black}2\color{black}};
+
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Building a Decision Tree: The General Case}
+There are infinitely many potential questions. 
+\begin{figure}[H]
+    \centering
+\begin{tikzpicture}[thick, scale=0.9]
+
+\draw[help lines, color=gray!30, dashed] (-0.1,-0.1) grid (6.9,5.9);
+\draw[->] (0,0)--(7,0) node[right]{$x_1$};
+\draw[->] (0,0)--(0,6) node[above]{$x_2$};
+
+\draw[fill=gray] (1,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray] (1,2) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray] (2,1) circle (2mm) node {\color{white}0\color{black}};
+\draw[fill=gray!40] (4,1) circle (2mm) node {\color{white}1\color{black}};
+\draw[fill=gray!40] (4,2) circle (2mm) node {\color{white}1\color{black}};
+\draw[fill=white] (6,1) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (1,5) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (4,4) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (6,2) circle (2mm) node {\color{black}2\color{black}};
+\draw[fill=white] (2,4) circle (2mm) node {\color{black}2\color{black}};
+
+\end{tikzpicture}
+\end{figure}
+However, there are only finitely many ways to split the dataset.
+\end{frame}
+
+
+\end{document}

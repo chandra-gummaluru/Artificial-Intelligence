@@ -1,0 +1,433 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+% title
+\title{Normal-Form Games}
+\subtitle{Evolutionary Learning}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Evolutionary Learning]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+\begin{frame}
+  \maketitle
+\end{frame}
+
+\begin{frame}{Normal-Form Games}
+\begin{defboxtop}
+\highlight{\textbf{normal-form games}} \\
+\graytext{a framework for intelligent decision making}
+\\~\\
+\highlightc{myyellow!80}{\textbf{given}}:
+\begin{itemize}
+    \item $N$ agents \\
+    \graytext{the decision makers in the game}
+    \item a discrete set of strategy profiles, $\mathcal{A}$ \\
+    \graytext{the strategy profiles that the agents can take}
+    \item a reward function, $r_i$ for each agent $i$\\
+    \graytext{defines the reward received by the agents for a given strategy profile}
+\end{itemize}
+\end{defboxtop}
+\end{frame}
+
+
+\begin{frame}
+\begin{defboxbot}
+
+\highlightc{myyellow!80}{\textbf{assumptions}}:
+\begin{itemize}
+
+\item all agents will simultaneously: \\[3mm]
+\end{itemize}
+\begin{center}
+\begin{minipage}{0.49\textwidth}
+    \centering
+    \highlight{\textbf{select}}\\
+    \graytext{select a strategy$^\dagger$} \\ $A_i$
+\end{minipage}%
+\begin{minipage}{0.49\textwidth}
+    \centering
+    \highlight{\textbf{move}}\\
+    \graytext{act simultaneously} \\ $A$
+\end{minipage}
+\end{center}
+\\[2mm]
+\begin{itemize}
+\item each agent $i$ receives a reward $R_i = r_i(A)$ for the strategy profile, $A$
+\end{itemize}
+\highlightc{myyellow!80}{\textbf{goals}}:
+\begin{itemize}
+    \item find the strategy, $A_i$ that maximizes the reward $R_i$
+\end{itemize}
+\highlightc{myyellow!80}{\textbf{notation}}:
+\begin{itemize}
+    \item $r_i(a) = \textsf{reward to agent } i \textsf{ if } A = a$
+\end{itemize}
+\renewcommand{\thefootnote}{$\dagger$}
+\footnotetext{in games, it is more common to refer to the action an agent chooses as his ``strategy''; it can be deterministic (pure) or stochastic (mixed)}
+\end{defboxbot}
+\end{frame}
+
+\begin{frame}
+\includegraphics[align=c, scale=0.022]{images/caveman.png} and a rival both spotted some food.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{images/caveman_fight.png}
+\end{figure}
+\begin{center}
+    \graytext{two cavemen facing off over the same food}
+\end{center}
+Each caveman can either be be \highlight{\texttt{aggressive}}, or \highlight{\texttt{cooperative}}.
+\end{frame}
+
+\begin{frame}{The Hawk-Dove Game}
+\begin{figure}
+\begin{tikzpicture}
+\node at (2,1) {\graytext{rival}};
+\node[rotate=90] at (-1,-2) {\graytext{caveman}};
+\node[rotate=90, opacity=0] at (3.85,-1.65) {\graytext{caveman}};
+
+\node[rectangle, thick] at (0,0) {};
+\node[rectangle, thick] at (0.75,0.5) {\highlightc{lightgray!50}{\texttt{aggressive}}};
+\node[rectangle, thick] at (3.25,0.5)  {\highlightc{lightgray!50}{\texttt{cooperative}}};
+
+\node[rectangle, thick, rotate=90] at (-0.5,-0.75) {\highlightc{lightgray!50}{\texttt{agressive}}};
+\node[rectangle, thick, rotate=90] at (-0.5,-3.25)  {\highlightc{lightgray!50}{\texttt{cooperative}}};
+
+\node[rectangle, thick, rotate=90, opacity=0] at (4.5,-1) {\highlightc{lightgray!50}{\texttt{charge}}};
+\node[rectangle, thick, rotate=90, opacity=0] at (4.5,-3)  {\highlightc{lightgray!50}{\texttt{yield}}};
+
+\node[draw, rectangle, thick, minimum size=2cm, fill=gray, fill opacity=0.3] at (1,-1) {$\frac{V-C}{2}, \frac{V-C}{2}$};
+\node[draw, rectangle, thick, minimum size=2cm, fill=myyellow, fill opacity=1]  at (3,-1) {$V, 0$};
+
+\node[draw, rectangle, thick, minimum size=2cm, fill=myyellow, fill opacity=1]  at (1,-3) {$0, V$};
+\node[draw, rectangle, thick, minimum size=2cm, fill=gray, fill opacity=0.8]  at (3,-3) {$\frac{V}{2}, \frac{V}{2}$};
+
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+\graytext{$V$ is the value of the food, $C$ is the cost of fighting} \\
+\graytext{if both are \texttt{aggressive}, they fight and risk injury} \\
+\graytext{if both are \texttt{cooperative}, they equally split the food} \\
+\graytext{or else, the \texttt{aggressive} one gets all the food while the \texttt{cooperative} one gets nothing}\\
+\graytext{(the hawk-dove game)}
+\end{center}
+\end{frame}
+
+\begin{frame}{Population Distribution}
+\begin{thmboxtop}
+In evolutionary learning, we usually consider a large population, but assume interactions occur between pairs of individuals ($N = 2$).
+\\~\\
+A \highlight{\textbf{population distribution}}, $\rho \in \Delta(\mathcal{A})$ is a distribution such that $\rho(a)$ is the fraction of the population playing action $a$.
+\\~\\
+The \highlight{\textbf{fitness}} of action $a$ against a population playing $\rho$ is:
+\[f(a,\rho) = \sum_{a' \in \mathcal{A}}\rho(a')\,r(a,a')\]
+The average fitness of a distribution $\rho$ is
+\[\bar{f}\left(\rho\right) = \sum_{a}\rho(a)f(a,\rho)\]
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}{Population Distribution}
+\begin{thmboxside}
+The fitness of distribution $\sigma$ against a population playing $\rho$ is:
+\[f(\sigma,\rho) = \sum_{a \in \mathcal{A}}\sigma(a)\,f(a,\rho)\]
+A population distribution $\rho^*$ is an \highlight{\textbf{equilibrium}} if for every mutant $\sigma \neq \rho^*$,
+\[f\left(\rho^*,\rho^*\right) \geq f\left(\sigma,\rho^*\right)\]
+In other words, the incumbent population distribution, $\rho^*$ is always at least as fit than any mutant $\sigma$ against $\rho^*$.
+\end{thmboxside}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxbot}
+A population distribution $\rho^*$ is \highlight{\textbf{evolutionarily stable}} if for every mutant $\sigma \neq \rho^*$, there exists $\varepsilon > 0$ such that for all $\epsilon \in (0, \varepsilon)$:
+\[f(\rho^*,\rho_{\epsilon}) > f(\sigma,\rho_{\epsilon}),\]
+where $\rho_\epsilon = (1-\epsilon)\rho^* + \epsilon\sigma$.
+\\~\\
+In other words, the incumbent population distribution $\rho^*$ is always more fit than any mutant $\sigma$ against small mutations.
+\end{thmboxbot}
+\begin{thmbox}
+If $\rho^*$ is an ESS, then $\rho^*$ is an equilibrium.
+\end{thmbox}
+\end{frame}
+
+
+\begin{frame}{ESS Implies Nash Equilibrium}
+\begin{proofbox}
+Suppose $\rho^*$ is an ESS but \emph{not} an equilibrium. Then there exists a mutant $\sigma \neq \rho^*$ such that $f(\rho^*, \rho^*) < f(\sigma, \rho^*)$. Since fitness is linear in the population, we  have
+\begin{align*}
+    f(\rho^*, \rho_\epsilon) &= (1-\epsilon)\,f(\rho^*,\rho^*) + \epsilon\,f(\rho^*,\sigma),\\
+    f(\sigma,\rho_\epsilon) &= (1-\epsilon)\,f(\sigma, \rho^*) + \epsilon\,f(\sigma, \sigma).
+\end{align*}
+Subtracting yields
+\begin{align*}
+   f(\rho^*, \rho_\epsilon) - f(\sigma, \rho_\epsilon)
+    = (1-\epsilon)\underbrace{\bigl[f(\rho^*,\rho^*)-f(\sigma,\rho^*)\bigr]}_{<\;0}
+    \\ \quad\quad + \epsilon\bigl[f(\rho^*,\sigma)-f(\sigma,\sigma)\bigr]
+\end{align*}
+\vspace{-1mm}
+For sufficiently small $\epsilon > 0$ the first term dominates, so
+\[
+    f(\rho^*, \rho_\epsilon) - f(\sigma, \rho_\epsilon) < 0,
+\]
+which contradicts the ESS condition. $\contradiction$
+\end{proofbox}
+\end{frame}
+
+\begin{frame}{ESS for the Hawk-Dove Game}
+\begin{proofbox}
+Let $\mathfrak{a}$ represent being aggressive and $\mathfrak{c}$ represent being cooperative.
+\\~\\
+At the ESS, all actions in the must have equal fitness:
+\[f(\mathfrak{a}, \rho^*) = f(\mathfrak{c}, \rho^*)\]
+Computing each fitness directly:
+\begin{align*}
+f(\mathfrak{a}, \rho^*) &= p \cdot \frac{V-C}{2} + (1-p) \cdot V \\
+f(\mathfrak{c}, \rho^*) &= p \cdot 0 + (1-p) \cdot \frac{V}{2}
+\end{align*}
+\end{proofbox}
+\end{frame}
+
+
+\begin{frame}{ESS for the Hawk-Dove Game}
+\begin{proofbox}
+Setting them equal:
+\begin{align*}
+p \cdot \frac{V-C}{2} + (1-p) \cdot V &= (1-p) \cdot \frac{V}{2} \\
+p \cdot \frac{V-C}{2} + V - pV &= \frac{V}{2} - p\frac{V}{2} \\
+p\left(\frac{V-C}{2} - V + \frac{V}{2}\right) &= -\frac{V}{2} \\
+p\left(\frac{V - C - V}{2}\right) &= -\frac{V}{2} \\
+p &= \frac{V}{C}
+\end{align*}
+Hence $\rho^*(\mathfrak{a}) = V/C$ and $\rho^*(\mathfrak{c}) = 1 - V/C$.
+\end{proofbox}
+\end{frame}
+
+\begin{frame}
+\begin{figure}
+    \centering
+    \begin{tikzpicture}
+        \node[text width=4cm, align=center] (el) at (0,0) {\highlight{\textbf{evolutionary}}\\\highlight{\textbf{learning}}};
+
+        \node[text width=4.5cm, align=center] (pd) at (-3.5,-3) {\highlight{\textbf{distribution}}\\\highlight{\textbf{based}}};
+        \node[text width=4.5cm, align=center] (pp) at (3.5,-3) {\highlight{\textbf{population}}\\\highlight{\textbf{based}}};
+
+        \draw[thick, gray] (el) -- ($(el)+(0,-1.5)$);
+        \draw[thick, gray, ->] ($(el)+(0,-1.5)$) -- (pd.north);
+        \draw[thick, gray, ->] ($(el)+(0,-1.5)$) -- (pp.north);
+
+
+       \node[text width=4.5cm, align=center, rectangle, draw=none, fill=white] at (-3.5,-4) {\graytext{tracks a single population\\[-1mm] distribution over the actions}};
+        \node[text width=3.5cm, align=center, rectangle, draw=none, fill=white] at (3.5,-4) {\graytext{tracks an explicit policy\\[-1mm] for each individual}};
+    \end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large \highlight{\textbf{replicator dynamics}}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxtop}
+\highlight{\textbf{replicator dynamics}} \\
+\graytext{(evolutionary learning in normal-form games)}
+\begin{enumerate}
+\item \highlight{\textbf{initialize population distribution}}: \\
+\graytext{a distribution over $\mathcal{A}$, indicating the fraction of agents playing each action}
+\end{enumerate}
+\[
+\rho^{(0)} \in \Delta(\mathcal{A})
+\]
+\begin{enumerate}
+\item \highlight{\textbf{iterate over generations}}:
+\begin{enumerate}
+\item[(a)] \small \highlightc{myyellow!80}{\textbf{evaluate fitness}}: \\
+\graytext{the expected reward of each action against the current population distribution}
+\end{enumerate}
+\end{enumerate}
+\[
+f\left(a,\rho^{(t)}\right) = \sum_{a'}\rho^{(t)}(a')r(a,a')
+\]
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxbot}
+\begin{enumerate}
+\begin{enumerate}
+\item[(b)] \small \highlightc{myyellow!60}{\textbf{evaluate population fitness}}:\\
+\graytext{compute the average fitness of the population}
+\[\bar{f}\left(\rho^{(t)}\right) = \sum_{a}\rho^{(t)}\left(a\right)f\left(a,\rho^{(t)}\right)\]
+\item[(c)] \small \highlightc{myyellow!80}{\textbf{proportional replication}}: \\
+\graytext{actions with above-average fitness increase in population share, while those with below-average fitness decrease}
+\end{enumerate}
+\[
+\rho^{(t+1)}(a) \;\propto\; \rho^{(t)}(a) \cdot \frac{f\left(a,\rho^{(t)}\right)}{\bar{f}\left(\rho^{(t)}\right)}
+\]
+\end{enumerate}
+\end{thmboxbot}
+\end{frame}
+
+\begin{frame}{Proportional Replication — Biological Motivation}
+The replicator dynamics can emerge from a population of organisms that reproduce \textit{asexually}.
+\begin{thmboxtop}
+Suppose each individual carries a fixed genotype, $a \in \mathcal{A}$ and let $n^{(t)}(a)$ denote the \textit{count} of genotype $a$ at generation $t$.
+\\~\\
+The total population at generation $t$ is then $\sum_{a'}n^{(t)}(a')$. Each individual reproduces at a rate proportional to its fitness:
+\[
+n^{(t+1)}(a) = n^{(t)}(a) \cdot f\!\left(a, \rho^{(t)}\right)
+\]
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxbot}
+It follows that
+\begin{align*}
+\rho^{(t+1)}(a) &= \frac{n^{(t+1)}(a)}{\sum_{a'}n^{(t+1)}(a')} \\
+    &= \frac{n^{(t)}(a)f\left(a,\rho^{(t)}\right)}{\sum_{a'}n^{(t)}(a')f\left(a',\rho^{(t)}\right)} \\
+    &= \frac{n^{(t)}(a)f\left(a,\rho^{(t)}\right)}{\sum_{a'}n^{(t)}(a')f\left(a',\rho^{(t)}\right)}\cdot\frac{\sum_{a'}n^{(t)}(a')}{\sum_{a'}n^{(t)}(a')} \\
+    &=\rho^{(t)}(a)\frac{f\left(a,\rho^{(t)}\right)}{\bar{f}\left(\rho^{(t)}\right)}
+\end{align*}
+\end{thmboxbot}
+    
+\end{frame}
+
+\begin{frame}{Replicator Dynamics — Convergence}
+\begin{thmbox}
+    The \textit{replicator dynamics} converges to an ESS when starting sufficiently close to it.
+\end{thmbox}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large \highlight{\textbf{evolutionary policy search}}
+\end{center}
+    
+\end{frame}
+
+\begin{frame}
+\begin{thmboxtop}
+\highlight{\textbf{evolutionary policy search}} \\
+\graytext{(evolutionary learning in normal-form games)}
+
+\begin{enumerate}
+\item \highlight{\textbf{initialize population distribution}}: \\
+\graytext{a set containing each of the initial agents' policies}
+\end{enumerate}
+\[
+\mathcal{P}^{(0)} = \lbrace \pi_0^{(0)}, \dots, \pi_N^{(0)} \rbrace
+\]
+\begin{enumerate}
+\item \highlight{\textbf{iterate over generations}}:
+\begin{enumerate}
+\item \small \highlightc{myyellow!80}{\textbf{evaluate fitness}}: \\
+\graytext{expected return of each individual in the current generation}
+\end{enumerate}
+\[
+f_i = \textsf{ev}\left[R_i \big| \mathcal{P}^{(t)}\right]
+\]
+\begin{enumerate}
+\item[(b)] \small \highlightc{myyellow!80}{\textbf{select parents}}: \\
+\graytext{sample pairs of individuals independently (with replacement) 
+to produce $N - K$ pairs}
+\end{enumerate}
+\end{enumerate}
+\[
+\textsf{pr}[\textsf{individual } i \text{ is selected}]
+\propto
+f_i
+\]
+
+\end{thmboxtop}
+\end{frame}
+
+
+\begin{frame}
+\begin{thmboxside}
+\begin{enumerate}
+\begin{enumerate}
+\item[(c)] \highlightc{myyellow!80}{\textbf{reproduce}}:
+\begin{itemize}
+\item \small \highlightc{myyellow!60}{\textbf{elitism}}: \\
+\graytext{retain top-performing individuals unchanged}
+\end{itemize}
+\[\mathcal{E}^{(t)} = \text{top-}K \text{ individuals by fitness}\]
+\vspace{-4mm}
+\begin{itemize}
+\item \small \highlightc{myyellow!60}{\textbf{crossover}}: \\
+\graytext{combine two parent policies to produce an offspring}
+\end{itemize}
+\end{enumerate}
+\end{enumerate}
+\[\mathcal{O}^{(t)} \leftarrow \mathcal{O}^{(t)} \cup \pi'\]
+\begin{center}
+\small\highlight{\textbf{convex crossover}}\\
+\footnotesize \color{gray} convex combination of polices\color{black}
+\[\pi' = \alpha\pi_1 + (1-\alpha)\pi_2, \quad \alpha \in [0,1]\]
+\color{black}
+\small\highlight{\textbf{geometric crossover}} \\
+\footnotesize\color{gray} geometric combination of polices\color{black}
+\[\pi' = \left(\pi_1\right)^{\alpha}\left(\pi_2\right)^{1-\alpha}, \quad \alpha \in [0,1]\]
+\end{center}
+\end{thmboxside}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxbot}
+\begin{enumerate}
+\begin{enumerate}
+\begin{itemize}
+\item \small \highlightc{myyellow!60}{\textbf{mutation}}: \\
+\graytext{perturb action probabilities and renormalize}
+\end{itemize}
+\end{enumerate}
+\end{enumerate}
+\[
+\pi'(a) \;\leftarrow\!\!\!\propto\; \pi'(a)\, e^{\epsilon_a}, \quad \epsilon_{a} \in \mathbb{R}
+\]
+\begin{enumerate}
+\begin{itemize}
+\item[(d)] \highlightc{myyellow!80}{\textbf{population update}}: \\
+\graytext{form the next generation from elites and offspring}
+\end{itemize}
+\end{enumerate}
+\[\mathcal{P}^{(t+1)} = \mathcal{E}^{(t)} \;\cup\; \mathcal{O}^{(t)}\]
+\end{thmboxbot}
+    
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\end{document}

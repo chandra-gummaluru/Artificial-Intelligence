@@ -1,0 +1,1284 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+% title
+\title{Stochastic Decision Processes}
+\subtitle{Reinforcement Learning}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Reinforcement Learning]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+\begin{frame}
+  \maketitle
+\end{frame}
+
+\begin{frame}{Stochastic Decision Processes}
+\begin{center}
+    \Large \highlight{\textbf{stochastic decision processes}}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\includegraphics[align=c, scale=0.022]{images/caveman.png} has determined that it is safe to look for food, but still needs to decide whether to hunt for meat or gather fruits.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{images//caveman_hunting_lion_4_3.png}
+\end{figure}
+\begin{center}
+    \graytext{a cavemen deciding whether to hunt for meat or grow plants}
+\end{center}
+\end{frame}
+
+
+\begin{frame}
+We assume that:\\[2mm]
+\begin{itemize}
+\item the environment has some animals and fruit; it is always in one of the following states:
+\end{itemize}
+\vspace{-2mm}
+\begin{figure}
+\centering
+\begin{tikzpicture}[
+            scale=0.9,
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            inner sep = 0,
+            minimum size = 12mm,
+        ]
+        
+        \node[state] at (0,0) (plant) {\includegraphics[align=c,scale=0.022]{images/plant.png}};
+        \node[text width=2.5cm, align=center] at (0,-1.25) {\graytext{the caveman \\[-1.5mm] is hungry}};
+        
+        \node[state] at (2.5,0) (raw) {\includegraphics[align=c,scale=0.022]{images/raw.png}};
+        \node[text width=2.5cm, align=center] at (2.5,-1.25) {\graytext{raw fruit\\[-1.5mm] was found}};
+        
+        \node[state] at (5,0) (ripe) {\includegraphics[align=c,scale=0.022]{images/fruit.png}};
+        \node[text width=2.5cm, align=center] at (5,-1.25) {\graytext{the fruit\\[-1.5mm]ripened}};
+        
+        \node[state] at (7.5,0) (rotten) {\includegraphics[align=c,scale=0.022]{images/rotten.png}};
+        \node[text width=2.5cm, align=center] at (7.5,-1.25) {\graytext{the fruit\\[-1.5mm] rotted}};
+        
+        \node[state] at (10,0) (dead) {\includegraphics[align=c,scale=0.029]{images/caveman_injured.png}};
+        \node[text width=2.5cm, align=center] at (10,-1.18) {\graytext{the caveman\\[-1.5mm] is sick/hurt}};
+
+        \node[state] at (4,-3) (meat) {\includegraphics[align=c,scale=0.029]{images/meat0.png}};
+        \node[text width=2.5cm, align=center] at (4,-4.18) {\graytext{fresh meat\\[-1.5mm] was found}};
+
+        \node[state] at (6.5,-3) (rmeat) {\includegraphics[align=c,scale=0.029]{images/meat3.png}};
+        \node[text width=2.5cm, align=center] at (6.5,-4.18) {\graytext{rotten meat\\[-1.5mm] was found}};
+
+        \node[above=2mm of plant, text width=3cm, align=center] {\texttt{hungry}};
+        \node[above=2mm of raw, text width=2cm, align=center] {\texttt{raw}};
+        \node[above=1.25mm of ripe, text width=2cm, align=center] {\texttt{ripe}};
+        \node[above=2mm of rotten, text width=2cm, align=center] {\texttt{rotten}};
+        \node[above=2mm of dead, text width=2cm, align=center] {\texttt{hurt}};
+    
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+\begin{itemize}
+    \item \imgnodetext{images/caveman.png}{0.02} can take any of the following actions:
+\end{itemize}
+    \begin{figure}
+\centering
+\begin{tikzpicture}[
+            scale=0.9,
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            inner sep = 0,
+            minimum size = 12mm,
+        ]
+
+        
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (rest) at (10, 0) {\texttt{rest}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (toss) at (8, 0) {\texttt{toss}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (wait) at (6, 0) {\texttt{wait}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (eat) at (4, 0) {\texttt{eat}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (gather) at (2, 0) {\texttt{gather}};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (hunt) at (0, 0) {\texttt{hunt}};
+        
+        \node[below=1mm of hunt, text width=3cm, align=center] {\graytext{hunt\\[-1.5mm]animals}};
+        \node[below=1mm of eat, text width=2cm, align=center] {\graytext{eat\\[-1.5mm]fruit}};
+        \node[below=1mm of wait, text width=2cm, align=center] {\graytext{wait for fruit\\[-1.5mm] to ripen}};
+        \node[below=1mm of toss, text width=3cm, align=center] {\graytext{toss\\[-1.5mm]rotten fruit}};
+        \node[below=1mm of rest, text width=2cm, align=center] {\graytext{rest if\\[-1.5mm]sick/hurt}};
+        \node[below=1mm of gather, text width=2cm, align=center] {\graytext{search\\[-1.5mm]for fruit}};
+    
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+\begin{figure}
+\centering
+\begin{tikzpicture}[
+scale=0.9,
+> = stealth,
+shorten > = 1pt,
+auto,
+node distance = 2cm,
+semithick % line style
+]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 12mm,
+]
+
+% states
+\node[state] at (0,2) (plant) {\includegraphics[align=c,scale=0.022]{images/plant.png}};
+\node[state] at (3,0) (raw) {\includegraphics[align=c,scale=0.022]{images/raw.png}};
+\node[state] at (6,0) (ripe) {\includegraphics[align=c,scale=0.022]{images/fruit.png}};
+\node[state] at (9,0) (rotten) {\includegraphics[align=c,scale=0.022]{images/rotten.png}};
+\node[state] at (9,4) (dead) {\includegraphics[align=c,scale=0.028]{images//caveman_injured.png}};
+
+% actions
+% waits
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (plant_wait) at (0, -2) {\texttt{gather}};
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (raw_wait) at (3, -2) {\texttt{wait}};
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (rotten_wait) at (9, -2) {\texttt{toss}};
+
+%eats
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (raw_eat) at (3, 2) {\texttt{eat}};
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (ripe_eat) at (6, 2) {\texttt{eat}};
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (rotten_eat) at (9, 2) {\texttt{eat}};
+
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (hunt) at (0, 4) {\texttt{rest}};
+
+
+% moves
+\draw[->, dashed, opacity=0.5, very thick] (raw) edge (raw_eat);
+\draw[->, dashed, opacity=0.5, very thick] (raw) edge[bend right] (raw_wait);
+\draw[->, dashed, opacity=0.5, very thick] (ripe) edge (ripe_eat);
+\draw[->, dashed, opacity=0.5, very thick] (rotten) edge (rotten_eat);
+\draw[->, dashed, opacity=0.5, very thick] (rotten) edge (rotten_wait);
+\draw[->, dashed, opacity=0.5, very thick] (plant) edge[bend left] (plant_wait);
+\draw[->, dashed, opacity=0.5, very thick] (dead) edge[bend right] (hunt);
+
+% transitions
+\draw[->] (raw_eat) edge[bend right] (plant);
+\draw[->] (ripe_eat) edge[bend right] (plant);
+\draw[->] (rotten_eat) edge node[right] {\texttt{0.2}} (dead);
+\draw[->] (raw_wait) edge[bend right] node[below right] {\texttt{0.6}} (ripe); 
+\draw[->] (raw_wait) edge[bend right] node[below right] {\texttt{0.2}} (rotten); 
+\draw[->] (raw_wait) edge[bend right] node[right] {\texttt{0.2}} (raw);
+\draw[->] (plant_wait) edge[bend left] node[left] {\texttt{0.4}} (plant);
+\draw[->] (plant_wait) -- node[below=1mm] {\texttt{0.6}} (raw);
+\draw[->] (hunt) edge node[left, yshift=2mm] {\texttt{0.6}} (plant);
+\draw[->] (hunt) edge node[above] {\texttt{0.4}} (dead);
+\draw[->] (rotten_eat) edge[bend right] node[right=1.4cm] {\texttt{0.8}} (plant);
+\draw[->, rounded corners=10] (rotten_wait) -- (9,-3) -- (-2,-3) -- (-2,2) -- (plant);
+
+% legend
+%\draw (-4.3,-1.5) circle (2mm);
+%\node[align=left, text width=3cm] at (-2,-1.5) {state};
+
+%\draw (-4.49,-2.22) rectangle (-4.09,-1.86);
+%\node[align=left, text width=3cm] at (-2,-2) {action};
+
+%\draw[->] (-4.5,-2.5) -- (-4,-2.5);
+%\node[align=left, text width=3cm] at (-2,-2.5) {transition};
+%\draw[->, dashed, opacity=0.5, very thick] (-4.5,-3) -- (-4,-3);
+%\node[align=left, text width=3cm] at (-2,-3) {move};
+
+%\draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.2mm}]
+%(-4.5,-3.5) -- ++(0.5, 0);
+%\node[align=left, text width=3cm] at (-2,-3.5) {reward};
+    
+% rewards
+
+\draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}]
+(1.5,2.6) -- ++(0,-0.7) node[below] {\color{mygreen}\texttt{100}};
+
+\draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}]
+(4.26,2.83) -- ++(0,-0.7) node[below] {\color{mygreen}\texttt{200}};
+
+\draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}]
+(7.40,2.83) -- ++(0,-0.7) node[below] {\color{mygreen}\texttt{50}};
+
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+\graytext{a graphical visualization of part of a stochastic decision process}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{figure}
+\centering
+\begin{tikzpicture}[
+scale=0.9,
+> = stealth,
+shorten > = 1pt,
+auto,
+node distance = 2cm,
+semithick % line style
+]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 12mm,
+]
+
+% states
+\node[state] at (0,2) (plant) {\includegraphics[align=c,scale=0.022]{images/plant.png}};
+\node[state] at (3,0) (raw) {\includegraphics[align=c,scale=0.022]{images/meat3.png}};
+\node[state] at (6,0) (rotten) {\includegraphics[align=c,scale=0.022]{images/meat0.png}};
+\node[state] at (6,4) (dead) {\includegraphics[align=c,scale=0.028]{images//caveman_injured.png}};
+
+% actions
+% waits
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (plant_wait) at (0, -2) {\texttt{hunt}};
+
+%eats
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (raw_eat) at (3, 2) {\texttt{toss}};
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (rotten_eat) at (6, 2) {\texttt{eat}};
+
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (hunt) at (0, 4) {\texttt{rest}};
+
+
+% moves
+\draw[->, dashed, opacity=0.5, very thick] (raw) edge (raw_eat);
+\draw[->, dashed, opacity=0.5, very thick] (rotten) edge (rotten_eat);
+\draw[->, dashed, opacity=0.5, very thick] (plant) edge[bend left] (plant_wait);
+\draw[->, dashed, opacity=0.5, very thick] (dead) edge[bend right] (hunt);
+
+% transitions
+\draw[->] (raw_eat) edge[bend right] (plant);
+\draw[->] (rotten_eat) edge node[right] {\texttt{0.2}} (dead);
+\draw[->] (plant_wait) edge[bend right] node[below right] {\texttt{0.2}} (rotten); 
+\draw[->] (plant_wait) edge[bend left] node[left] {\texttt{0.2}} (plant);
+\draw[->] (plant_wait) -- node[below=1mm] {\texttt{0.6}} (raw);
+\draw[->] (hunt) edge node[left, yshift=2mm] {\texttt{0.6}} (plant);
+\draw[->] (hunt) edge node[above] {\texttt{0.4}} (dead);
+\draw[->] (rotten_eat) edge[bend right] node[right=1.4cm] {\texttt{0.8}} (plant);
+
+% rewards
+
+\draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}]
+(1.5,2.6) -- ++(0,-0.7) node[below] {\color{myred}\texttt{-50}};
+
+\draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}]
+(4.40,2.83) -- ++(0,-0.7) node[below] {\color{mygreen}\texttt{400}};
+
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+\graytext{a graphical visualization of part of a stochastic decision process}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{itemize}
+\item at time-step $t$, \imgnodetext{images/caveman.png}{0.02} will: \\[3mm]
+\end{itemize}
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{observe}}\\
+    \graytext{observe the state}
+    \begin{figure}
+        \centering
+        \includegraphics[width=3cm]{images//observe.png}
+    \end{figure}
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{select}}\\
+    \graytext{select an action}
+    \begin{figure}
+        \centering
+        \includegraphics[width=3cm]{images//select.png}
+    \end{figure}
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{move}}\\
+    \graytext{act on the state}
+    \begin{figure}
+        \centering
+        \includegraphics[width=3cm]{images//move.png}
+    \end{figure}
+\end{minipage}%
+\end{frame}
+
+\begin{frame}
+\begin{itemize}
+\item the environment then evolves to a random state and \includegraphics[align=c, scale=0.022]{images/caveman.png} obtains a reward based on the transition:
+\end{itemize}
+\begin{figure}
+\centering
+\begin{tikzpicture}[
+scale=0.9,
+> = stealth,
+shorten > = 1pt,
+auto,
+node distance = 2cm,
+semithick % line style
+]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 12mm,
+]
+
+% states
+\node[state] at (-2.5,1.5) (plant) {\includegraphics[align=c,scale=0.022]{images/plant.png}};
+\node[state] at (0,0) (rotten) {\includegraphics[align=c,scale=0.022]{images/rotten.png}};
+\node[state] at (2.5,1.5) (dead) {\includegraphics[align=c,scale=0.028]{images//caveman_injured.png}};
+
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (rotten_eat) at (0,1.5) {eat};
+
+% moves
+\draw[->, dashed, opacity=0.5, very thick] (rotten) edge (rotten_eat);
+
+% transitions
+
+\draw[->] (rotten_eat) edge node[above] {$0.2$} (dead);
+\draw[->] (rotten_eat) edge node[above] {$0.8$} (plant);
+
+\draw[->, decorate, decoration={snake, amplitude=-1mm, segment length=2.5mm}]
+(-1.15,1.5) -- ++(0,-0.7) node[below] {\textbf{50}};
+
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+\begin{defboxtop}
+\highlight{\textbf{stochastic decision problems}} \\
+\graytext{single-agent decision making in a stochastic environment}
+\\~\\
+\highlightc{myyellow!80}{\textbf{given}}:
+\begin{itemize}
+    \item a discrete set of states, $\mathcal{S}$ \\
+    \graytext{the possible states for the environment}
+    \item an initial state model, $p^{(0)}$ \\
+    \graytext{defines how likely the environment will start in each state}
+    \item a discrete set of action profiles, $\mathcal{A}(s)$, for each state $s$ \\
+    \graytext{the actions that the agents can take from each state}
+    \item a stochastic policy profiles, $\pi$\\
+    \graytext{defines how likely each agent is to take each action given the state}
+\end{itemize}
+\end{defboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+\begin{itemize}
+    \item a transition model, $p$\\
+    \graytext{defines how likely the environment is to transition to each state given the state and the action profile by the agents}
+    \item a reward profile function, $r$\\
+    \graytext{defines the reward received by each agent for a given transition}
+    \item a time horizon, $T \in \mathbb{N}$\\
+    \graytext{defines how many transitions can happen before the process stops}
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+
+\highlightc{myyellow!80}{\textbf{assumptions}}:
+\begin{itemize}
+\item the environment starts in an initial state, $S^{(0)} \sim p^{(0)}$
+\item at each time-step, $t= 0, \dots, T-1$, the agent will: \\[3mm]
+\end{itemize}
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{observe}}\\
+    \graytext{observe the state}\\ $S^{(t)}$
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{select}}\\
+    \graytext{select an action} \\ $A^{(t)} \sim \pi\left(\cdot|S^{(t)}\right)$
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{move}}\\
+    \graytext{act on the state} \\ $\left(S^{(t)},A^{(t)}\right)$
+\end{minipage}
+\\[2mm]
+\begin{itemize}
+\item the environment evolves to a new state,
+\[S^{(t+1)} \sim p\left\cdot \mid S^{(t)}, A^{(t)}\right)\]
+\item the agent receives a reward $R^{(t)} = r\left(S^{(t)},A^{(t)},S^{(t+1)}\right)$
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+\begin{figure}
+\centering
+    \begin{tikzpicture}[line width=0.25mm]
+
+    \node[draw=black, rectangle, minimum size=2cm] at (0, 0.75) {agent};
+    \node at (0,1.3) {\textcolor{gray}{$S^{(t-1)}$}}; 
+    \node at (0,0.2) {\textcolor{gray}{$R^{(t-1)}$}};
+    \draw[->] (-4,1.15) -- node[above] {\textcolor{gray}{$S^{(t)}$}} (-1,1.15);
+    \draw[->] (-4,0.35) -- node[below] {\textcolor{gray}{$R^{(t)}$}} (-1,0.35);
+    \draw[->] (1,0.75) -- node[above] {\textcolor{gray}{$A^{(t)}$}} (4,0.75);
+    
+    \draw (-5,-2) -- (5,-2) -- (5,3)
+    \draw (4,3) -- (4,-1) -- (-4,-1) -- (-4,3);
+    \draw (-5,3) -- (-5,-2);
+    \node at (0,-1.5) {environment};
+    
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+\graytext{the decision loop at time-step $t$}
+\end{center}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxbot}
+\highlightc{myyellow!80}{\textbf{goals}}:
+\begin{itemize}
+    \item find a policy, $\pi^*$, to maximize the return (total reward) after $T$ transitions
+    \[\textsf{ev}\left(\sum_{t=0}^{T}R^{(t)}\right)\]
+\end{itemize}
+\highlightc{myyellow!80}{\textbf{notation}}:
+\begin{itemize}
+    \item $p^{(0)}(s) = \textsf{pr}\left[S^{(0)} = s\right]$
+    \item $p(s'|s,a) = \text{pr}\left[S^{(t+1)} = s' | S^{(t)} = s, A^{(t)} = a\right]$
+    \item $\pi(a|s;t) = \text{pr}\left[A^{(t)} = a | S^{(t)} = s\right]$
+    \item $r(s,a,s') = \textsf{reward if } S^{(t)} = s, A^{(t)} = a, \text{ and } S^{(t+1)} = s'$
+\end{itemize}
+\end{defboxbot}
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large \highlight{\textbf{value iteration}}
+\end{center}
+\end{frame}
+
+\begin{frame}
+At any given time-step, $\pi^*(\cdot|\cdot;t)$ should maximize the expected \textit{future} return, $G^{(t)}$:
+\[G^{(t)} := \sum_{\tau=0}^{T-t}\gamma^{\tau}R^{(t+\tau)},\]
+where $\gamma \in [0, 1]$ is the \highlight{\textbf{discount factor}}.
+\\~\\
+The discount factor is used to reflect the idea that a reward is more valuable when received sooner and less valuable when received later:
+
+\begin{tikzpicture}
+
+    \draw[->, very thick, gray, opacity=0.5] (0,0) -- (9,0); 
+        
+    \node at (0,0) {\includegraphics[scale=0.09]{images//meat0.png}};
+    \node at (0,-1.25) {$\gamma^0$};
+    
+    \node at (3,0) {\includegraphics[scale=0.08]{images//meat1.png}};
+    \node at (3,-1.25) {$\gamma^1$};
+    
+    \node at (6,0) {\includegraphics[scale=0.07]{images//meat2.png}};
+    \node at (6,-1.25) {$\gamma^2$};
+    
+    \node at (9,0) {\includegraphics[scale=0.07]{images//meat3.png}};
+    \node at (9,-1.25) {$\gamma^3$};
+
+\end{tikzpicture}
+    
+\end{frame}
+
+\begin{frame}{Computing the Optimal Policy} 
+\begin{tikzpicture}[overlay, remember picture]
+%\draw[opacity=0.5] (current page.south west) grid (current page.north east);
+%\draw[fill=black] (0,0) circle (1mm);
+
+\begin{scope}[yshift=-10mm]
+
+\draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (5.05,-0.5) -- ++(4.5,0) node [midway, below=2mm, text width=4.5cm, align=center] {\scriptsize expected\\\vspace{-4pt}given $(s,a)$};
+
+\end{scope}
+\end{tikzpicture}%
+To simplify the notation, we define:
+\[q^{\pi}(s,a;t) := \textsf{ev}^{\pi}\left[G^{(t)}|S^{(t)}=s, A^{(t)} = a\right]\]
+\\[12mm]
+and take $q^* \equiv q^{\pi^*}$.
+\\~\\
+We refer to $q^{\pi}$ as the \highlight{\textbf{quality function}} (Q-function) under the policy $\pi$.
+\begin{thmbox}
+An \highlight{\textbf{optimal policy}} $\pi^*$ satisfies
+\[q^{*}(s,a;t) \geq q^{\pi}(s,a;t) \quad \forall\, s, a, t\]
+for all alternative policies $\pi$.
+\end{thmbox}
+\end{frame}
+
+
+\begin{frame}
+To find $\pi^*$, we define $\mathcal{A}^*(s;t)$ as the set of optimal actions from $s$ from transition $t$:
+\[\mathcal{A}^*(s;t) := \displaystyle\argmax_{a \in \mathcal{A}(s)}q^*(s,a;t)\]
+\vspace{-7mm}
+\begin{figure}
+\centering
+\begin{tikzpicture}[
+scale=0.9,
+> = stealth,
+shorten > = 1pt,
+auto,
+node distance = 2cm,
+semithick % line style
+]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 12mm,
+]
+
+
+\node at (0,0) {$q^*\left(\includegraphics[scale=0.018,align=c]{images/raw.png}, a;t\right) = \begin{cases} \texttt{247} & a = \texttt{eat} \\ \texttt{230} & a = \texttt{wait}\end{cases}$};
+
+\draw[very thick, gray, ->] (3.5,0) -- (4.5, 0);
+
+\node at (7,0) {$\mathcal{A}^*\left(\includegraphics[scale=0.018,align=c]{images/raw.png};t\right) = \bigg\lbrace \;\;\texttt{eat}\;\; \bigg\rbrace$};s
+\node[draw, thick, rectangle, minimum width=10mm, minimum height=5mm] at (8.37,0.01);
+
+\end{tikzpicture}
+\end{figure}
+We then define $\pi^*$ as any policy such that the probability of taking sub-optimal actions is zero:
+\[\pi^*(a|s;t) = 0 \text{ for any } a \notin \mathcal{A}^{*}(s;t)\]
+\vspace{-7mm}
+\begin{figure}
+\centering
+\begin{tikzpicture}[
+scale=0.9,
+> = stealth,
+shorten > = 1pt,
+auto,
+node distance = 2cm,
+semithick % line style
+]
+
+\tikzstyle{every state}=[
+draw = black,
+thick,
+fill = white,
+inner sep = 0,
+minimum size = 12mm,
+]
+
+% states
+\node[state] at (0,0) (raw) {\includegraphics[align=c,scale=0.022]{images/raw.png}};
+
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (raw_wait) at (-2.5,0) {\texttt{eat}};
+\node[draw, rectangle, minimum width=10mm, minimum height=5mm] (raw_hunt) at (2.5,0) {\texttt{wait}};
+
+% moves
+\draw[->, dashed, gray, very thick] (raw) edge node[midway, above, gray] {\texttt{1.0}} (raw_wait);
+\draw[->, dashed, gray, very thick] (raw) edge node[midway, above, gray] {\texttt{0.0}} (raw_hunt);
+
+% rewards
+
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+    \graytext{the set of optimal actions from a given state at time-step $t$}
+\end{center}
+
+\end{frame}
+
+\begin{frame}
+\begin{tikzpicture}[overlay, remember picture]
+\draw[opacity=0] (current page.south west) rectangle (current page.north east);
+%\draw[opacity=0.5] (current page.south west) grid (current page.north east);
+%\draw[fill=black] (0,0) circle (1mm);
+
+\begin{scope}[yshift=-41mm]
+
+\draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (2.2,-0.3) -- ++(4.15,0) node [midway, below=2mm, text width=4.5cm, align=center] {\scriptsize expected immediate reward\\\vspace{-4pt}given $(s,a)$};
+
+\draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (7.2,-0.3) -- ++(4.7,0) node [midway, below=2mm, text width=4.5cm, align=center] {\scriptsize expected future return \\\vspace{-4pt}given $(s,a)$};
+
+\end{scope}
+
+\begin{scope}[xshift=10.2mm, yshift=4mm]
+    \draw[<-, gray, thick] (3.1,-1.1) -- ++(-0.5,0) node[left] {\scriptsize return};
+\draw[<-, gray, thick] (6.8,-1.1) -- ++(0.5,0) node[right, text width=2cm] {\scriptsize future \\ \vspace{-2mm} return};
+\draw[<-, gray, thick] (4.65,-1.5) -- ++(0,-0.5) node[below, text width = 2cm, align=center] {\scriptsize immediate \\ \vspace{-2mm} reward};
+\end{scope}
+\end{tikzpicture}%
+We can write $G^{(t)}$ as the sum of two terms:
+\[G^{(t)} = R^{(t)} + \gamma G^{(t+1)}\]
+\\[12mm]
+It follows that we can also write $q^{\pi}$ as the sum of two terms:
+\begin{align*}
+q^{\pi}(s,a;t) = \textsf{ev}^{\pi}\left[R_t | S^{(t)} = s, A^{(t)} = a \right]+ \gamma\textsf{ev}^{\pi}\left[G^{(t+1)} | S^{(t)} = s, A^{(t)} = a\right] \\
+\end{align*}
+\end{frame}
+
+
+
+\begin{frame}
+\begin{tikzpicture}[overlay, remember picture]
+\draw[opacity=0] (current page.south west) rectangle (current page.north east);
+%\draw[opacity=0.5] (current page.south west) grid (current page.north east);
+%\draw[fill=black] (0,0) circle (1mm);
+
+\begin{scope}[yshift=-10mm]
+
+\draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (1.95,-0.3) -- ++(4.125,0) node [midway, below=2mm, text width=4.5cm, align=center] {\scriptsize expected immediate reward\\\vspace{-4pt}given $(s,a)$};
+
+\end{scope}
+\end{tikzpicture}%
+    The expected immediate reward given $(s,a)$ is:
+    \begin{align*}
+        \textsf{ev}^{\pi}\left[R_t | S^{(t)} = s, A^{(t)} = a \right] 
+        &=\sum_{s'}p(s'|s,a)r(s,a,s')
+    \end{align*}
+\end{frame}
+
+\begin{frame}
+\begin{tikzpicture}[overlay, remember picture]
+\draw[opacity=0] (current page.south west) rectangle (current page.north east);
+%\draw[opacity=0.5] (current page.south west) grid (current page.north east);
+%\draw[fill=black] (0,0) circle (1mm);
+
+\begin{scope}[yshift=-23mm]
+
+\draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (0.1,-0.3) -- ++(4.33,0) node [midway, below=2mm, text width=4.5cm, align=center] {\scriptsize expected future return \\\vspace{-4pt}given $(s,a)$};
+
+\draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (7.2,-0.3) -- ++(4.9,0) node [midway, below=2mm, text width=4.5cm, align=center] {\scriptsize expected future return \\\vspace{-4pt}given $s'$};
+
+\draw [gray, thick, decorate,decoration={brace,amplitude=5pt}]
+(9.8,1) -- ++(2.3,0) node [midway, above=2mm, text width=4.5cm, align=center] {\scriptsize expected \\future return \\ \vspace{-4pt}given $(s',a')$};
+
+\end{scope}
+\end{tikzpicture}%
+The expected future return given $(s,a)$ is:\\[5mm]
+\begin{align*}
+\hspace{-1.4mm}\textsf{ev}^{\pi}\hspace{-0.5mm}\left[G^{(t+1)} | S^{(t)} \hspace{-0.5mm}=\hspace{-0.5mm} s, A^{(t)} \hspace{-0.5mm}=\hspace{-0.5mm} a\right]
+\hspace{-0.5mm} = \hspace{-0.5mm}\sum_{s'}p(s'|s,a)\sum_{a'}\pi(a'|s';t\hspace{-0.5mm}+\hspace{-0.5mm}1)q^{\pi}(s',a';t\hspace{-0.5mm}+\hspace{-0.5mm}1)
+\end{align*}
+\end{frame}
+
+\begin{frame}
+\begin{tikzpicture}[overlay, remember picture]
+\draw[opacity=0] (current page.south west) rectangle (current page.north east);
+%\draw[opacity=0.5] (current page.south west) grid (current page.north east);
+%\draw[fill=black] (0,0) circle (1mm);
+
+\begin{scope}[yshift=-11mm]
+ \draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (0.18,-2.2) -- ++(1.52,0) node [midway, below=2mm, text width=2.5cm, align=center] {\scriptsize expected return \\ \vspace{-4pt}given $(s,a)$};
+
+\draw [gray, thick, decorate,decoration={brace,amplitude=5pt}]
+            (2.6,-1) -- ++(1.48,0) node [midway, above=2mm, text width=2.5cm, align=center] {\scriptsize probability of \\\vspace{-4pt}$s'$ given $(s,a)$};
+            
+\draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (4.4,-2.2) -- ++(1.5,0) node [midway, below=2mm, text width=2.5cm, align=center] {\scriptsize immediate reward \\\vspace{-4pt}for $(s,a,s')$};
+
+\draw [gray, thick, decorate,decoration={brace,mirror,amplitude=5pt}]
+            (6.66,-2.2) -- ++(4.98,0) node [midway, below=2mm, text width=4.5cm, align=center] {\scriptsize expected future return \\\vspace{-4pt}given $s'$};
+
+\draw[gray, thick, <-] (6.42, -1) -- ++(0,0.25) node[above] {\scriptsize discount factor};
+\end{scope}
+\end{tikzpicture}%
+Using these expressions for the immediate reward and expected future return, we can derive a recurrence relation for $q^\pi$:\\[8mm]
+\[\hspace{1mm}q^{\pi}(s,a;t) \hspace{-1mm} = \hspace{-1mm} \sum_{s'}p(s'|s,a)\bigg(r(s,a,s') + \gamma\sum_{a'}\pi(a'|s';t\hspace{-0.5mm}+\hspace{-0.5mm}1)q^{\pi}(s',a';t\hspace{-0.5mm}+\hspace{-0.5mm}1)\bigg)\]
+\\[14mm]
+    where $q^{\pi}(s,a;T) = 0$ for all $s, a$ since transition $T$ is the last one.
+\end{frame}
+
+\begin{frame}
+\begin{thmboxtop}
+\highlight{\textbf{value iteration}} \\
+\graytext{(for stochastic decision processes)}
+
+\begin{enumerate}
+    \item \highlight{\textbf{initialize terminal values}}: \\
+    \graytext{set the optimal action-value function at the terminal time}
+    \[
+    q^*(s,a;T) = 0, \quad \forall s,a
+    \]
+\end{enumerate}
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxbot}
+\begin{enumerate}
+    \item \highlight{\textbf{backward recursion over time}}: \\
+    \graytext{compute $q^*(\cdot,\cdot;t)$}
+    \begin{enumerate}
+        \item \highlight{\textbf{update the Q-function}}:\\
+        \graytext{for $t=  T-1, \dots, 0$}
+        \[
+        q^{*}(s,a;t)
+        =
+        \sum_{s'} p(s' \mid s,a)
+        \bigl(
+            r(s,a,s') + \gamma \max_{a'} q^{*}(s',a';t+1)
+        \bigr)
+        \]
+
+        \item \highlight{\textbf{update the optimal policy}}: \\
+        \graytext{compute $\pi^*(\cdot|\cdot;t)$}
+        \[
+        \pi^*(a \mid s;t)
+        =
+        \arg\max_{a \in \mathcal{A}(s)} q^*(s,a;t)
+        \]
+    \end{enumerate}
+\end{enumerate}
+\end{thmboxbot}
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large \highlight{\textbf{q-learning}}
+\end{center}
+\end{frame}
+
+\begin{frame}{Estimating the Optimal Quality Function}
+\begin{tikzpicture}[overlay, remember picture]
+\draw[opacity=0] (current page.south west) rectangle (current page.north east);
+%\draw[opacity=0.5] (current page.south west) grid (current page.north east);
+%\draw[fill=black] (0,0) circle (1mm);
+
+\begin{scope}[yshift=-20.5mm]
+\draw[gray, thick, <-] (6.225, -1) -- ++(0,-0.25) node[below, align=center, text width = 3cm] {\scriptsize learning rate \\\vspace{-1mm} $0 \hspace{-1mm}\leq \hspace{-1mm}\alpha \hspace{-1mm}\leq\hspace{-1mm} 1$};
+\end{scope}
+\end{tikzpicture}%
+Since the agent does not know $p$ or $r$, it must estimate $q^*$ and $\pi^*$.
+\\~\\
+When the environment is in state $s$, the agent can take an action $a$ and: \\[5mm]
+\begin{center}
+\highlight{\textbf{update } \tilde{q}}\vspace{-2mm}
+\[ \tilde{q}(s,a;t) \leftarrow \left(1-\alpha\right) \tilde{q}(s,a;t) + \alpha\bigg( r' + \gamma \max_{a'} \tilde{q}(s', a';t+1) \bigg)\]
+\\[10mm]
+\end{center}
+\begin{center}
+    \centering
+    \highlight{\textbf{compute } \tilde{\pi}} \\[1mm]
+    $\tilde{\pi}(a'|s;t) = 0$ for all $a' \not\in \displaystyle\argmax_{a' \in \mathcal{A}(s)}\tilde{q}(s,a';t)$
+\end{center}
+The agent could select its actions based on $\tilde{\pi}$, but it is only an estimate.
+\end{frame}
+
+\begin{frame}{Exploration versus Exploitation}
+To ensure $\tilde{q}$ converges to $q^*$ and the agent's expected return is maximized, the agent must strike a balance between:\\[5mm]
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlight{\textbf{exploitation}}\\[2mm]
+\graytext{choose the most promising actions \\ based on current knowledge}
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlight{\textbf{exploration}}\\[2mm]
+\graytext{choose the least tried actions \\ to improve current knowledge}
+\end{minipage}
+\end{frame}
+
+\begin{frame}{Mutli-Armed Bandits}
+\begin{center}
+\Large \highlight{\textbf{multi-armed}}\\\highlight{\textbf{bandits}}
+\end{center}
+\end{frame}
+
+\begin{frame}
+Rather than hunting or gathering fruits, \includegraphics[align=c, scale=0.022]{images/caveman.png} decides to go fishing.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.55\linewidth]{images//caveman_fishing_real_4_3.png}
+\end{figure}
+\begin{center}
+    \graytext{a caveman fishing in a pond}
+\end{center}
+\end{frame}
+
+
+\begin{frame}
+We assume that:\\[2mm]
+\begin{itemize}
+    \item there are several ponds, each with its own distribution of fish:
+\end{itemize}
+    \begin{minipage}{0.25\textwidth}
+        \centering
+        \includegraphics[height=1.8cm]{images//exploit.png}\\[1.6mm]
+        \graytext{pond 1 \\[-1mm] $\mu_1$}
+    \end{minipage}%
+    \begin{minipage}{0.25\textwidth}
+        \centering
+        \includegraphics[height=1.8cm]{images//pond2.png}\\[1.6mm]
+        \graytext{pond 2 \\[-1mm] $\mu_2$}
+    \end{minipage}%
+    \begin{minipage}{0.25\textwidth}
+        \centering
+        \vspace{2mm}
+        \includegraphics[height=1.8cm]{images//pond3.png}\\[1.6mm]
+        \vspace{-3mm}
+        \graytext{pond 3 \\[-1mm] $\mu_3$}
+    \end{minipage}%
+    \begin{minipage}{0.25\textwidth}
+        \centering
+        \includegraphics[height=1.8cm]{images//explore.png}\\[1.6mm]
+        \vspace{-1mm}
+        \graytext{pond 4 \\[-1mm] $\mu_4$}
+    \end{minipage}
+\begin{itemize}
+    \item \imgnodetext{images/caveman.png}{0.02} can take any of the following actions:
+\end{itemize}
+    \begin{figure}
+\centering
+\begin{tikzpicture}[
+            scale=0.9,
+            > = stealth,
+            shorten > = 1pt,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            thick,
+            fill = white,
+            inner sep = 0,
+            minimum size = 12mm,
+        ]
+
+        
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (fish1) at (0, 0) {fish 1};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (fish2) at (3, 0) {fish 2};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (fish3) at (6, 0) {fish 3};
+        \node[draw, rectangle, minimum width=10mm, minimum height=5mm] (fish4) at (9, 0) {fish 4};
+        \node[below=1mm of fish1, text width=3cm, align=center] {\graytext{fish at\\[-1.5mm]pond 1}};
+        \node[below=1mm of fish2, text width=2cm, align=center] {\graytext{fish at\\[-1.5mm]pond 2}};
+        \node[below=1mm of fish3, text width=2cm, align=center] {\graytext{fish at\\[-1.5mm] pond 3}};
+        \node[below=1mm of fish4, text width=2cm, align=center] {\graytext{fish at\\[-1.5mm] pond 4}};
+    
+\end{tikzpicture}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+\begin{itemize}
+\item at time-step $t$, \imgnodetext{images/caveman.png}{0.02} will: \\[3mm]
+\end{itemize}
+\begin{center}
+\begin{minipage}{0.35\textwidth}
+    \centering
+    \highlight{\textbf{select}}\\
+    \graytext{select a pond}
+    \begin{figure}
+        \centering
+        \includegraphics[width=3cm]{images//pond_think.png}
+    \end{figure}
+\end{minipage}%
+\begin{minipage}{0.35\textwidth}
+    \centering
+    \highlight{\textbf{move}}\\
+    \graytext{go fish}
+    \begin{figure}
+        \centering
+        \includegraphics[width=3cm]{images//move_fish.png}
+    \end{figure}
+\end{minipage}%
+\end{center}
+\begin{itemize}
+    \item \includegraphics[align=c, scale=0.022]{images/caveman.png} then obtains a random reward based on the action
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}
+\begin{defboxside}
+
+\highlightc{myyellow!80}{\textbf{assumptions}}:
+\begin{itemize}
+\item at each time-step, $t= 0, \dots, T-1$, the agent will: \\[3mm]
+\end{itemize}
+\begin{minipage}{0.49\textwidth}
+    \centering
+    \highlight{\textbf{select}}\\
+    \graytext{select an action} \\ $A_{t} \sim \pi(\cdot)$
+\end{minipage}%
+\begin{minipage}{0.49\textwidth}
+    \centering
+    \highlight{\textbf{move}}\\
+    \graytext{act} \\ $A^{(t)}$
+\end{minipage}\\
+\begin{itemize}
+\item the agent's action is chosen based on the policy, $\pi$:
+\[\pi(a;t) := \text{pr}[A^{(t)} = a]\]
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+    
+\end{frame}
+
+\begin{frame}{Estimating the Optimal Quality Function}
+Since the agent does not know $r$, it must estimate $\mu(\cdot)$.
+\\~\\
+The agent can take an action $a$ and: \\[5mm]
+\begin{center}
+\highlight{\textbf{update } n(\cdot) \textsf{ and } \tilde{\mu}(\cdot)}
+\[n(a) \leftarrow n(a) + 1\]
+\[\tilde{\mu}(a) \leftarrow \left(1 - \frac{1}{n(a)}\right)\tilde{\mu}(a) + \frac{1}{n(a)}r'\]
+\\[4mm]
+\end{center}
+\begin{center}
+    \highlight{\textbf{compute } \tilde{\pi}} \\[1mm]
+    $\tilde{\pi}(a;t) = 0$ for all $a \not\in \displaystyle\argmax_{a'}\tilde{\mu}(a')$
+\end{center}
+The agent could select its actions based on $\tilde{\pi}$, but it is only an estimate.
+\end{frame}
+
+\begin{frame}
+To ensure the agent's expected return is maximized, the agent must strike still strike a balance exploration and exploitation.
+\\[8mm]
+    \begin{minipage}{0.5\textwidth}
+        \centering
+        \highlight{\textbf{exploitation}}\\[2mm]
+        \graytext{choose the most promising actions \\ based on current knowledge}\\
+                \begin{tikzpicture}
+            \draw[white] (0,-1.7) rectangle (0,1.7);
+            \node at (0,0) {\includegraphics[height=28mm]{images//exploit.png}};
+        \end{tikzpicture}\\
+        \footnotesize \color{gray} pond with known fish distribution \\[2mm]
+        \color{black} \small use optimal policy, $\tilde{\pi}(\cdot;t)$
+    \end{minipage}%
+    \begin{minipage}{0.5\textwidth}
+        \centering
+        \highlight{\textbf{exploration}}\\[2mm]
+        \graytext{choose the least tried actions \\ to improve current knowledge}\\
+        \begin{tikzpicture}
+            \draw[white] (0,-1.7) rectangle (0,1.7);
+            \node at (0,0.6) {\includegraphics[scale=0.13]{images//explore.png}};
+            \node at (1.25,-0.6) {\includegraphics[height=1.8cm]{images//pond3.png}};
+            \node at (-1.25,-0.5) {\includegraphics[height=1.8cm]{images//pond2.png}};
+        \end{tikzpicture}\\
+        \footnotesize \color{gray} ponds with unknown fish distribution \\[2mm]
+        \color{black} \small choose actions randomly
+    \end{minipage}
+\end{frame}
+
+\begin{frame}{Mutli-Armed Bandits (Exploration versus Exploitation}
+A \highlight{\textbf{hedging policy}} is used to balance this trade-off. A hedging policy may or may not be a function of $\tilde{\pi}$.
+\\~\\
+We want to compare the expected return under various hedging policies.
+\\~\\
+The expected return from transition $t$ under a hedging policy $\rho$ is:
+\[u^{\rho}(t) := \textsf{ev}^{\pi}[G^{(t)}] = \sum_{a'}\rho(a';t)\left(\mu(a') + u^{\rho}(t+1)\right)\]
+\end{frame}
+
+\begin{frame}
+In either case, the expected return from transition $t$ is:
+\[u^{\textsf{avg}}(t) := \frac{T-t}{|\mathcal{A}|}\sum_{a}\mu(a)\]
+We want to choose $\rho$ so that $u^{\rho} > u^{\textsf{avg}}$. 
+\end{frame}
+
+\begin{frame}
+\centering
+\highlightc{mycyan}{\textbf{soft-max}}\\[2mm]
+\begin{center}
+\small choose a temperature value \\ decrease with $t$ \\[2mm]
+\begin{tikzpicture}
+    \node[black, anchor=center] at (0,0) {$\tau(t) \in [0, \infty), \tau \rightarrow 0 \vphantom{\displaystyle\frac{1}{|\mathcal{A}|}}$};
+\end{tikzpicture} \\[2mm]
+apply a soft-max over $\tilde{\mu}$ \\[2mm]
+\begin{tikzpicture}
+    \node[black, anchor=center] at (0,0) {$\rho(a;t) = \displaystyle\left[\sum_{a'}\textsf{exp}\left(\frac{\tilde{\mu}(a')}{\tau}\right)\right]^{-1}\textsf{exp}\left(\frac{\tilde{\mu}(a)}{\tau}\right)$};
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\highlightc{myred}{\varepsilon\textbf{-greedy}}
+\end{center}\\[2mm]
+\begin{center}
+\centering
+    \small choose an exploration rate \\ decrease with $t$ \\[2mm]
+        \begin{tikzpicture}
+        \node[black, anchor=center] at (0,0) {$\varepsilon(t) \in [0, 1], \varepsilon \rightarrow 0 \vphantom{\displaystyle\frac{1}{|\mathcal{A}|}}$};
+    \end{tikzpicture}
+    \\[2mm]
+    \small use $\tilde{\pi}$ with probability $1-\varepsilon$\\ otherwise take a random action \\[2mm]
+    \begin{tikzpicture}
+        \node[black, anchor=center] at (0,0) {$\displaystyle\rho(a;t) = \varepsilon \frac{1}{|\mathcal{A}|} + (1-\varepsilon)\tilde{\pi}(a;t)$};
+    \end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\highlightc{mygreen}{\textbf{upper confidence bound}}    
+\end{center}
+
+\centering
+\small compute $\textsf{ucb}(\cdot)$ \\ for each action \\[2mm]
+\begin{tikzpicture}
+\node[black, anchor=center] at (0,0) {$\displaystyle\textsf{ucb}(a;t) \hspace{-0.5mm} = \hspace{-0.5mm}\tilde{\mu}(a) \hspace{-0.5mm} + \hspace{-0.5mm} \sqrt{\frac{\ln(t)}{n(a)}} \vphantom{\argmax_{a'}\textsf{ucb}(a';t)}$};
+\end{tikzpicture}\\[2mm]
+\small choose the action with \\ the highest $\textsf{ucb}(\cdot)$ \\[2mm]
+\begin{tikzpicture}
+\node at (0,0) {$\displaystyle\rho(a;t) \hspace{-0.5mm}=\hspace{-0.5mm} 0 \textsf{ if } a \not\in \argmax_{a'}\textsf{ucb}(a';t) \vphantom{\frac{\ln(t)}{n(a)}}$};
+\end{tikzpicture}
+
+\end{frame}
+
+
+\begin{frame}
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+xmin=0, xmax=100,
+xlabel={$t$}, ylabel={$u^{\rho}(t)$},
+tick label style={font=\sf, scale=0.8, gray},
+y tick label style={/pgf/number format/fixed, minimum width=10mm, align=right},
+tick style={gray, thin},
+minor tick style={gray, thin},
+xtick pos=inside,
+ytick pos=inside,
+legend pos=north west,
+legend style={font=\tiny, row sep=-2pt, scale=0.8},
+enlargelimits=false, every axis/.append style={baseline}]
+
+
+\addplot [black, thick, mycyan] table [x=x, y=y, col sep=space] {data/smx_1.dat};
+\addlegendentry{soft-max}
+\addplot [black, thick, myred] table [x=x, y=y, col sep=space] {data/egr_1.dat};
+\addlegendentry{$\varepsilon$-greedy}
+\addplot [black, thick, mygreen] table [x=x, y=y, col sep=space] {data/ucb_1.dat};
+\addlegendentry{ucb}
+
+\addplot [black, dashed, thick, domain=0:100, opacity=0.5] {0.7*x};
+\addlegendentry{best expected}
+\addplot [black, dashdotted, thick, domain=0:100, opacity=0.5] {0.4*x};
+\addlegendentry{expected}
+\addplot [black, densely dotted, thick, domain=0:100, opacity=0.5] {0.2*x};
+\addlegendentry{worst expected}
+
+\end{axis}
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+\graytext{performance of various hedging policies on a multi-armed bandit with arm means $\mu_1, \mu_2, \mu_3,$ and $\mu_4$ (from $t = 0, \dots, 100$)}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{figure}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+xmin=0, xmax=500,
+xlabel={$t$}, ylabel={$u^{\rho}(t)$},
+label style={font=\sf},
+tick label style={font=\sf, scale=0.8, gray},
+y tick label style={/pgf/number format/fixed, minimum width=10mm, align=right},
+tick style={gray, thin},
+minor tick style={gray, thin},
+xtick pos=inside,
+ytick pos=inside,
+legend pos=north west,
+legend style={font=\tiny, row sep=-2pt, scale=0.8},
+enlargelimits=false, every axis/.append style={baseline}]
+
+
+\addplot [black, thick, mycyan] table [x=x, y=y, col sep=space] {data/smx_2.dat};
+\addlegendentry{soft-max}
+\addplot [black, thick, myred] table [x=x, y=y, col sep=space] {data/egr_2.dat};
+\addlegendentry{$\varepsilon$-greedy}
+\addplot [black, thick, mygreen] table [x=x, y=y, col sep=space] {data/ucb_2.dat};
+\addlegendentry{ucb}
+
+\addplot [black, dashed, thick, domain=0:500, opacity=0.5] {0.7*x};
+\addlegendentry{best expected}
+\addplot [black, dashdotted, thick, domain=0:500, opacity=0.5] {0.4*x};
+\addlegendentry{expected}
+\addplot [black, densely dotted, thick, domain=0:500, opacity=0.5] {0.2*x};
+\addlegendentry{worst expected}
+
+\end{axis}
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+\graytext{performance of various hedging policies on a multi-armed bandit with arm means $\mu_1, \mu_2, \mu_3,$ and $\mu_4$ (from $t = 0, \dots, 500$)}
+\end{center}
+\end{frame}
+
+
+\begin{frame}{Appendix (Proofs)}
+\begin{center}
+    \Large \highlight{\textbf{appendix}}\\[1mm]
+    \normalsize \color{gray} (proofs)
+\end{center}
+    
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+We can write $G^{(t)} = R_t + \gamma G^{(t+1)}$, where $G^{(t)} = 0$.
+\end{thmbox}
+\begin{proofbox}
+\begin{align*}
+    G^{(t)} &= \sum_{\tau=0}^{T-t}\gamma^{\tau}R^{(t+\tau)} \\
+    &= R_t + \sum_{\tau=1}^{T-t}\gamma^{\tau}R^{(t+\tau)} \\
+    &= R_t + \gamma\sum_{\tau=1}^{T-t}\gamma^{\tau-1}R^{(t+\tau)} \\
+     &= R_t + \gamma\sum_{\tau=0}^{T-(t+1)}\gamma^{\tau}R_{(t+1)+\tau} \\
+     &= R_t + \gamma G^{(t+1)}
+\end{align*}
+\end{proofbox}
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+$q^{\pi}$ satisfies the following recurrence:
+\[\hspace{1mm}q^{\pi}(s,a;t) \hspace{-1mm} = \hspace{-1mm} \sum_{s'}p(s'|s,a)\bigg(r(s,a,s') + \gamma\sum_{a'}\pi(a'|s';t\hspace{-0.5mm}+\hspace{-0.5mm}1)q^{\pi}(s',a';t\hspace{-0.5mm}+\hspace{-0.5mm}1)\bigg)\]
+where $q^{\pi}(s,a;T+1) = 0$ for all $s, a$.
+\end{thmbox}
+\begin{thmboxtop}
+\begin{align*}
+q^{\pi}(s,a;t) &= \textsf{ev}^{\pi}\left[G^{(t)} | S^{(t)} = s, A^{(t)}=a\right] \\
+&= \textsf{ev}^{\pi}\left[R_t + \gamma G^{(t+1)} | S^{(t)} = s, A^{(t)} = a\right] \\
+&= \textsf{ev}^{\pi}\left[R_t \mid S^{(t)} = s, A^{(t)} = a \right] \\
+&\qquad + \gamma \textsf{ev}^{\pi}\left[G^{(t+1)} \mid S^{(t)} = s, A^{(t)} = a\right]
+\end{align*}
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxbot}
+    \begin{align*}
+                &\hspace{-0.36cm}\textsf{ev}^{\pi}\left[G^{(t+1)} | S^{(t)} = s, A^{(t)} = a\right] \\[2mm]
+                &\hspace{-0.47cm}= \sum_{s', a'} \textsf{pr}\left[S^{(t+1)}\hspace{-0.5mm}=\hspace{-0.5mm}s', A_{t+1}\hspace{-0.5mm}=\hspace{-0.5mm}a' | S^{(t)}\hspace{-0.5mm} = \hspace{-0.5mm}s, A_{t} \hspace{-0.5mm}=\hspace{-0.5mm} a\right]q^{\pi}(s',a';t+1) \\
+                &\hspace{-0.47cm}= \sum_{s', a'}\bigg.\textsf{pr}\left[A_{t+1}\hspace{-0.5mm}=\hspace{-0.5mm}a'|S_{t\hspace{-0.5mm}}=\hspace{-0.5mm}s'\right]\textsf{pr}\left[S^{(t+1)}\hspace{-0.5mm}=\hspace{-0.5mm}s'|S^{(t)}\hspace{-0.5mm}=\hspace{-0.5mm}s,A_{t}\hspace{-0.5mm}=\hspace{-0.5mm}a\right]\bigg.q^{\pi}(s',a';t\hspace{-0.5mm}+\hspace{-0.5mm}1) \\
+        &\hspace{-0.47cm}= \sum_{s', a'}\pi(a'|s';t+1)p(s'|s,a)q^{\pi}(s',a';t+1) \\
+        &\hspace{-0.47cm}= \sum_{s'}p(s'|s,a)\sum_{a'}\pi(a'|s';t+1)q^{\pi}(s',a';t+1)
+    \end{align*}
+    
+\end{thmboxbot}
+\end{frame}
+
+\begin{frame}{Appendix 1}
+\begin{proofbox}
+\begin{align*}
+    G^{(t)} &= \sum_{\tau=0}^{T-t}\gamma^{\tau}R^{(t+\tau)} \\
+    &= R_t + \sum_{\tau=1}^{T-t}\gamma^{\tau}R^{(t+\tau)} \\
+    &= R_t + \gamma\sum_{\tau=1}^{T-t}\gamma^{\tau-1}R^{(t+\tau)} \\
+     &= R_t + \gamma\sum_{\tau=0}^{T-(t+1)}\gamma^{\tau}R_{(t+1)+\tau} \\
+     &= R_t + \gamma G^{(t+1)} \\
+\end{align*}
+\end{proofbox}
+\end{frame}
+
+\begin{frame}{Appendix 2}
+\begin{proofbox}
+\begin{align*}
+q^{\pi}(s,a;t) &= \textsf{ev}^{\pi}\left[G^{(t)} | S^{(t)} = s, A^{(t)}=a\right] \\
+&= \textsf{ev}^{\pi}\left[R_t + \gamma G^{(t+1)} | S^{(t)} = s, A^{(t)} = a\right] \\
+&= \textsf{ev}^{\pi}\left[R_t \mid S^{(t)} = s, A^{(t)} = a \right] \\
+&\qquad + \gamma \textsf{ev}^{\pi}\left[G^{(t+1)} \mid S^{(t)} = s, A^{(t)} = a\right]
+\end{align*}
+\end{proofbox}
+\end{frame}
+
+\begin{frame}{Appendix 3}
+\begin{proofbox}
+    \begin{align*}
+                &\hspace{-0.36cm}\textsf{ev}^{\pi}\left[G^{(t+1)} | S^{(t)} = s, A^{(t)} = a\right] \\[2mm]
+                &\hspace{-0.47cm}= \sum_{s', a'} \textsf{pr}\left[S^{(t+1)}\hspace{-0.5mm}=\hspace{-0.5mm}s', A_{t+1}\hspace{-0.5mm}=\hspace{-0.5mm}a' | S^{(t)}\hspace{-0.5mm} = \hspace{-0.5mm}s, A_{t} \hspace{-0.5mm}=\hspace{-0.5mm} a\right]q^{\pi}(s',a';t+1) \\
+                &\hspace{-0.47cm}= \sum_{s', a'}\bigg.\textsf{pr}\left[A_{t+1}\hspace{-0.5mm}=\hspace{-0.5mm}a'|S_{t\hspace{-0.5mm}}=\hspace{-0.5mm}s'\right]\textsf{pr}\left[S^{(t+1)}\hspace{-0.5mm}=\hspace{-0.5mm}s'|S^{(t)}\hspace{-0.5mm}=\hspace{-0.5mm}s,A_{t}\hspace{-0.5mm}=\hspace{-0.5mm}a\right]\bigg.q^{\pi}(s',a';t\hspace{-0.5mm}+\hspace{-0.5mm}1) \\
+        &\hspace{-0.47cm}= \sum_{s', a'}\pi(a'|s';t+1)p(s'|s,a)q^{\pi}(s',a';t+1) \\
+        &\hspace{-0.47cm}= \sum_{s'}p(s'|s,a)\sum_{a'}\pi(a'|s';t+1)q^{\pi}(s',a';t+1)
+    \end{align*}
+    
+\end{proofbox}
+\end{frame}
+
+\begin{frame}{Appendix 4}
+\begin{proofbox}
+    Using Hoeffding's inequaltiy, we have:
+    \[\textsf{pr}\big[|\tilde{\mu}(a)-\mu(a)| > \varepsilon\big] \leq 2\textsf{exp}\big(-2\varepsilon^2n(a)\big)\]
+    We define $\delta =2\textsf{exp}\left(-2\varepsilon^2n(a)\right)$. It follows that:
+    \[\textsf{pr}\left[|\tilde{\mu}(a)-\mu(a)| \leq \varepsilon\right] \geq 1-\delta\]
+    Solving for $\varepsilon$ in terms of $\delta$, we get:
+    \[\varepsilon = \sqrt{\frac{\ln{(2/\delta)}}{2n(a)}}\]
+    Thus, we can say that $\tilde{\mu} - \varepsilon \leq \mu(a) \leq \tilde{\mu} + \varepsilon$ with a probability of at least $1- \delta$. We want $\delta$ to decrease as a function of $t$ (e.g., $\delta = 2t^{-2}$).
+\end{proofbox}
+\end{frame}
+
+\end{document}

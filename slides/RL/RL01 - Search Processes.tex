@@ -1,0 +1,1399 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+\newif\ifbeamerplus
+\beamerplustrue   % turn ON
+%\beamerplusfalse % turn OFF
+
+% title
+\title{Search Processes}
+\subtitle{Artificial Intelligence}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Artificial Intelligence]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+
+\begin{frame}
+   \maketitle
+\end{frame}
+
+\begin{frame}
+	\imgnodetext{images/caveman.png}{0.018} is hungry and must travel from \includegraphics[align=c, scale=0.016]{images/cave.png} to \includegraphics[align=c, scale=0.016]{images/savannah.png} in search of food.
+
+    \begin{figure}
+    \centering
+    \begin{tikzpicture}[thick]
+    
+    \imgnodefulltikz[defaultnode]{empty}{0}{0}{jungle}{images/cave.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{3}{2}{desert}{images/desert.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{3}{0}{swamp}{images/swamp.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{3}{-2}{savannah}{images/jungle.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{6}{0}{cave}{images/savannah.png}{0.09};
+
+    \node at (-1,0) {\graytext{cave}};
+    \node at (3,2.75) {\graytext{desert}};
+    \node at (3,-2.75) {\graytext{jungle}};
+    \node at (6,0.75) {\graytext{savanna}};
+    \node at (2,0.5) {\graytext{swamp}};
+
+    \draw[->] (jungle) edge node[below] {$4$} (swamp);
+    \draw (jungle) edge[bend left] node[above] {$2$} (desert);
+    \draw (jungle) edge[bend right] node[below] {$6$} (savannah);
+
+    \draw[->] (desert) edge node[right] {$1$} (swamp);
+    \draw[->] (swamp) edge node[right] {$3$} (savannah);
+
+    \draw[->] (savannah) edge[bend right] node[below right] {$1$} (cave);
+    \draw[->] (swamp) edge node[above] {$2$} (cave);
+    
+    \end{tikzpicture} 
+    \end{figure}
+    \begin{center}
+        \graytext{possible routes between different locations}
+    \end{center}
+    
+\end{frame}
+
+
+\begin{frame}{Search Processes}
+\begin{defboxtop}
+\highlight{\textbf{search processes}} \\
+\graytext{a framework for intelligent decision making}
+\\~\\
+\highlightc{myyellow!80}{\textbf{given}}:
+\begin{itemize}
+    \item a discrete set of states, $\mathcal{S}$ \\
+    \graytext{the possible states for the environment}
+    \item an initial state, $S^{(0)} \in \mathcal{S}$ \\
+    \graytext{the initial state the environment will start in}
+    \item a discrete set of actions, $\mathcal{A}(s)$, for each state $s$ \\
+    \graytext{the actions that the agent can take from each state}
+    \item a deterministic policy, $\alpha: \mathcal{S} \rightarrow\mathcal{A}$ \\
+    \graytext{defines which action the agent will take given the state}
+    
+\end{itemize}
+\end{defboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+\begin{itemize}
+    \item a transition function, $\tau: \mathcal{S}\times\mathcal{A}\rightarrow\mathcal{S}$ \\
+    \graytext{defines the state the environment will transition to given the state and action by the agent}
+    \item a cost function, $c: \mathcal{S} \times \mathcal{A} \times \mathcal{S} \rightarrow \mathbb{R}_{+}$ \\
+    \graytext{defines the reward received by the agent for a given transition}
+    \item a set of goal states, $\mathcal{G} \subseteq \mathcal{S}$ \\
+    \graytext{states that end the process once reached}
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxside}
+
+\highlightc{myyellow!80}{\textbf{assumptions}}:
+\begin{itemize}
+\item the environment starts in an initial state, $S^{(0)} = s^{(0)}$
+\item at each time-step, $t= 0, \dots, T-1$, the agent will: \\[2mm]
+\end{itemize}
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{observe}} \\
+    \graytext{observe the state}\\
+    $S^{(t)}$
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{select}} \\
+    \graytext{select an action} \\
+    $A^{(t)} = \alpha\left(S^{(t)}\right)$
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+    \centering
+    \highlight{\textbf{move}}\\
+    \graytext{act on the state} \\ $\left(S^{(t)},A^{(t)}\right)$
+\end{minipage}
+\\[2mm]
+\begin{itemize}
+\item the environment evolves to a new state,
+\[S^{(t+1)} = \tau\left(S^{(t)},A^{(t)}\right)\]
+\item the agent incurs a cost $C^{(t)} = c\left(S^{(t)},A^{(t)},S^{(t+1)}\right)$
+\end{itemize}
+\end{defboxside}
+\end{frame}
+
+\begin{frame}
+\begin{defboxbot}
+\begin{itemize}
+\end{itemize}
+\highlightc{myyellow!80}{\textbf{goals}}:
+\begin{itemize}
+    \item find an optimal policy, $\alpha^*$, to minimize the loss (total cost) after $S^{(t)} \in \mathcal{G}$
+    \[\sum_{t=0}^{T}C^{(t)}\]
+\end{itemize}
+\end{defboxbot}
+\end{frame}
+
+\begin{frame}
+A path-finding algorithm explores a tree of possible paths:
+\begin{figure}
+
+\begin{tikzpicture}[
+    auto,
+    node distance = 2cm,
+    semithick
+]
+
+% --- level 1 ---
+\imgnodefulltikz[defaultnode]{empty}{0}{0}{jungle1}{images/cave.png}{0.09};
+
+% --- level 2 ---
+\imgnodefulltikz[defaultnode]{empty}{-4}{-2}{desert1}{images/desert.png}{0.09};
+\imgnodefulltikz[defaultnode]{empty}{0}{-2}{swamp1}{images/swamp.png}{0.09};
+\imgnodefulltikz[defaultnode]{empty}{4}{-2}{tundra1}{images/jungle.png}{0.09};
+
+% --- level 3 ---
+\imgnodefulltikz[defaultnode]{empty}{-5}{-4}{jungle2}{images/cave.png}{0.09};
+\imgnodefulltikz[defaultnode]{empty}{-3}{-4}{swamp2}{images/swamp.png}{0.09};
+
+\imgnodefulltikz[defaultnode]{empty}{-1}{-4}{tundra2}{images/savannah.png}{0.09};
+\imgnodefulltikz[defaultnode]{empty}{1}{-4}{savanna1}{images/jungle.png}{0.09};
+
+\imgnodefulltikz[defaultnode]{empty}{3}{-4}{jungle4}{images/cave.png}{0.09};
+\imgnodefulltikz[defaultnode]{empty}{5}{-4}{savanna2}{images/savannah.png}{0.09};
+
+% --- edges from jungle1 ---
+\draw[->] (jungle1) edge node {$2$} (desert1);
+\draw[->] (jungle1) edge node {$4$} (swamp1);
+\draw[->] (jungle1) edge node {$6$} (tundra1);
+
+% --- edges from desert1 ---
+\draw[->] (desert1) edge node {$2$} (jungle2);
+\draw[->] (desert1) edge node {$1$} (swamp2);
+
+% --- edges from swamp1 ---
+\draw[->] (swamp1) edge node[right] {$3$} (tundra2);
+\draw[->] (swamp1) edge node {$1$} (savanna1);
+
+% --- edges from tundra1 ---
+\draw[->] (tundra1) edge node {$6$} (jungle4);
+\draw[->] (tundra1) edge node {$2$} (savanna2);
+
+% --- continuation ---
+\node at (0,-4.5) {$\vdots$};
+
+\draw[opacity=0] (-6.25,0.65) rectangle (5.9,-5.15);
+
+\end{tikzpicture}
+\end{figure}
+\;
+\end{frame}
+
+\begin{frame}
+In such a tree, each vertex represents the path from the root to itself:
+\begin{figure}
+\begin{tikzpicture}[
+    auto,
+    node distance = 2cm,
+    semithick % line style
+  ]
+
+% --- level 1 ---
+\imgnodefulltikz[defaultnode]{empty}{0}{0}{jungle1}{images/cave.png}{0.09};
+
+% --- level 2 ---
+\imgnodefulltikz[defaultnode]{empty}{-4}{-2}{desert1}{images/desert.png}{0.09};
+\imgnodefulltikz[defaultnode]{empty}{0}{-2}{swamp1}{images/swamp.png}{0.09};
+\imgnodefulltikz[defaultnode]{empty}{4}{-2}{tundra1}{images/jungle.png}{0.09};
+
+% --- level 3 ---
+\imgnodefulltikz[defaultnode]{empty}{-5}{-4}{jungle2}{images/cave.png}{0.09};
+\imgnodefulltikz[defaultnode]{empty}{-3}{-4}{swamp2}{images/swamp.png}{0.09};
+
+\imgnodefulltikz[defaultnode]{empty}{-1}{-4}{tundra2}{images/savannah.png}{0.09};
+\imgnodefulltikz[defaultnode]{empty}{1}{-4}{savanna1}{images/jungle.png}{0.09};
+
+\imgnodefulltikz[defaultnode]{empty}{3}{-4}{jungle4}{images/cave.png}{0.09};
+\imgnodefulltikz[defaultnode]{empty}{5}{-4}{savanna2}{images/savannah.png}{0.09};
+    
+    % --- edges from jungle1 ---
+    \draw[->] (jungle1) edge node {$2$} (desert1);
+    \draw[->] (jungle1) edge node {$4$} (swamp1);
+    \draw[->] (jungle1) edge node {$6$} (tundra1);
+    
+    % --- edges from desert1 ---
+    \draw[->] (desert1) edge node {$2$} (jungle2);
+    \draw[->] (desert1) edge node {$1$} (swamp2);
+    
+    % --- edges from swamp1 ---
+    \draw[->] (swamp1) edge node[right] {$3$} (tundra2);
+    \draw[->] (swamp1) edge node {$1$} (savanna1);
+    
+    % --- edges from tundra1 ---
+    \draw[->] (tundra1) edge node {$6$} (jungle4);
+    \draw[->] (tundra1) edge node {$2$} (savanna2);
+    
+    % --- continuation ---
+    \node at (0,-4.5) {$\vdots$};
+    
+    \draw[very thick] (-4.5,-4) -- (-4.25,-4);
+    \draw[draw=black, very thick, fill=white, fill opacity=0.9] (-4.25,-3) rectangle (5.65,-5);
+    \node at (0.75,-4) {$ \bigg(\hspace{-1mm}\left\langle\left(\varnothing, \includegraphics[align=c, scale=0.015]{images/cave.png}, 0\right), \left(\includegraphics[align=c, scale=0.015]{images/cave.png}, \includegraphics[align=c, scale=0.015]{images/desert.png}, 2\right), \left(\includegraphics[align=c, scale=0.015]{images/desert.png}, \includegraphics[align=c, scale=0.015]{images/cave.png}, 2\right)\right\rangle, 2, 4,  \includegraphics[align=c, scale=0.015]{images/cave.png}, \includegraphics[align=c, scale=0.015]{images/cave.png}\bigg)$};
+    \draw[opacity=0] (-6.25,0.65) rectangle (5.9,-5.15);
+    \end{tikzpicture}
+\end{figure}
+The vertex may also include other info (such as the path's origin, cost, ...)
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \Large \highlight{\textbf{tree search}}
+\end{center}
+\end{frame}
+
+\begin{frame}
+  \begin{proofbox}
+    \highlight{\textbf{tree search}}:
+    \begin{enumerate}
+      \item \highlightc{myyellow!60}{\textbf{explore an open path}} \\
+            \graytext{choose one of the open paths to explore; if there are none, stop and return \texttt{None} (no solution)}
+
+      \item \highlightc{myyellow!60}{\textbf{check for goal:}} \\
+            \graytext{if the chosen path is goal-terminating, stop and return the chosen path (solution found)}
+
+      \item \highlightc{myyellow!60}{\textbf{expand/export chosen path:}} \\
+            \graytext{expand the chosen path and export them as new open paths}
+    \end{enumerate}
+
+  \end{proofbox}
+\end{frame}
+
+\begin{frame}[fragile]
+  \vspace{-5mm}
+  \begin{thmboxtop}
+    \begin{lstlisting}[style=mypython]
+def search(graph: Graph, goals: Dict[Key, Vertex], start: Key) -> Optional[Path]:
+    # helper
+    def _search(graph: Graph goals: Dict[Key, Vertex], open: Queue[Path]) -> Optional[Path]:
+        if open.size is 0:
+            return None
+        # explore
+        path = open.pop()
+        if goals.get(path.dst.key) is not None:
+            return path
+        for edge in graph.get_edges_from(path.dst.key):
+            # expand
+            new_path = path.expand(edge)
+            # export
+            open.push(new_path.len, new_path)
+        return self._search(self, graph, goals, open)
+\end{lstlisting}
+  \end{thmboxtop}
+\end{frame}
+
+\begin{frame}[fragile]
+  \begin{thmboxbot}
+    \begin{lstlisting}[style=mypython, firstnumber=last]
+    open = Queue()
+
+    # create a dummy path
+    dummy = Path()
+    dummy.dst = start
+    open.push(0, dummy)
+    
+    return self._search(goals, open)
+\end{lstlisting}
+  \end{thmboxbot}
+\end{frame}
+
+\begin{frame}
+  We want our algorithm to be: \\[2mm]
+  \begin{itemize}
+    \item \highlight{\textbf{halting}}:\\
+          \graytext{ the algorithm always returns a (possibly \texttt{NULL}) solution}
+          \\[2mm]
+    \item \highlight{\textbf{complete}}:\\
+          \graytext{ the algorithm returns a non-\texttt{NULL} solution whenever a non-\texttt{NULL} solution exists}
+          \\[2mm]
+    \item \highlight{\textbf{sound}}:\\
+          \graytext{ the algorithm returns \texttt{NULL} whenever no solution exists}
+          \\[2mm]
+    \item \highlight{\textbf{optimal}}:\\
+          \graytext{ the algorithm returns the optimal solution when multiple non-\texttt{NULL} solutions exist}
+          \\[2mm]
+    \item \highlight{\textbf{time-efficient}}:\\
+          \graytext{ the algorithm requires minimal time;\\ the \# of nodes exported to $\mathcal{O}$ when a non-\texttt{NULL} solution exists}
+          \\[2mm]
+    \item \highlight{\textbf{space-efficient}}:\\
+          \graytext{ the algorithm requires minimal memory;\\ the \# of nodes simultaneously on $\mathcal{O}$ when a non-\texttt{NULL} solution exists}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+The properties depend on several properties of the tree of possible paths:
+\begin{figure}
+\centering
+\begin{tikzpicture}[scale=0.8, transform shape]
+
+\draw[thick, ->] (-3,1) -- node[midway, fill=white, text width=1.5cm, align=center] {\graytext{depth $d$}} (-3,-3);
+\draw[thick, ->] (4,1) -- node[midway, fill=white, text width=1.5cm, align=center] {\graytext{solution\\[-1mm] depth $d^*$}} (4,-1.5);
+
+
+\node[defaultnode] (tB) at (0, 1.5);
+\node[defaultnode] (tA) at (-2, 0);
+\node[defaultnode] (tG) at (0, 0);
+\node[defaultnode] (tC) at (2, 0);
+\node[defaultnode] (tE) at (1, -1.5);
+\node[newnode] (tD) at (3, -1.5);
+\node[below=0.2cm of tD, text width=1cm, align=center] {\graytext{solution\\[-1mm]cost $c^*$}};
+\node[defaultnode] (tH) at (1, -3);
+
+\draw[defaultnode, ->, opacity=1] (tB) -- (tA);
+\draw[defaultnode, ->, opacity=0.6] (tB) -- (tG);
+\draw[defaultnode, ->, opacity=0.8, myyellow] (tB) -- (tC);
+\draw[defaultnode, ->, opacity=0.7] (tC) -- (tE);
+\draw[defaultnode, ->, opacity=0.4, myyellow] (tC) -- (tD);
+\draw[defaultnode, ->, opacity=0.2] (tE) edge node[opacity=1, left=0.5cm, text width=2cm, align=right] {\graytext{cheapest\\[-1mm] edge $\varepsilon$}} (tH);
+
+\draw[thick, dashed, gray, rounded corners] (-2,0.5) rectangle (2,1) node[above, text width=2cm, align=left] {\graytext{branch\\[-1mm]factor $b$}};
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+\graytext{various properties of a tree of possible paths}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{minipage}{0.33\textwidth}
+\centering
+\highlight{\textbf{breadth-first search}} \\
+\graytext{remove paths in increasing\\[-1mm]order of length}
+\begin{center}
+\begin{tabular}{@{} c | c @{} }
+\toprule
+\highlight{\textbf{property}}     &           \\[1mm]\hline\\[-2mm]
+\multirow{1}{*}{halting}          & \ding{55} \\[1mm]
+\multirow{1}{*}{complete}         & \ding{51} \\[1mm]
+\multirow{1}{*}{optimal}          & \ding{55} \\[1mm]
+\multirow{1}{*}{time}  & $O(b^{d^*+1})$  \\[1mm]
+\multirow{1}{*}{space} & $O(b^{d^*+1})$  \\[1mm]
+\end{tabular}
+\end{center}
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+\centering
+\highlight{\textbf{depth-first search}} \\
+\graytext{remove paths in decreasing\\[-1mm]order of depth}
+\begin{center}
+\begin{tabular}{@{} c | c @{} }
+\toprule
+\highlight{\textbf{property}}     &           \\[1mm]\hline\\[-2mm]
+\multirow{1}{*}{halting}          & \ding{55} \\[1mm]
+\multirow{1}{*}{complete}         & \ding{55} \\[1mm]
+\multirow{1}{*}{optimal}          & \ding{55} \\[1mm]
+\multirow{1}{*}{time}             & $O(b^{d})$  \\[1mm]
+\multirow{1}{*}{space}            & $O(bd)$   \\[1mm]
+\end{tabular}
+\end{center}
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+\centering
+\highlight{\textbf{cheapest-first search}} \\
+\graytext{remove paths in increasing\\[-1mm]order of total cost}
+\begin{center}
+\begin{tabular}{@{} c | c @{} }
+\toprule
+\highlight{\textbf{property}}     &           \\[1mm]\hline\\[-2mm]
+\multirow{1}{*}{halting}          & \ding{55} \\[1mm]
+\multirow{1}{*}{complete}         & \ding{51} \\[1mm]
+\multirow{1}{*}{optimal}          & \ding{51} \\[1mm]
+\multirow{1}{*}{time}             & $O\!\left(b^{\lceil c^*/\varepsilon \rceil}\right)$ \\[1mm]
+\multirow{1}{*}{space}            & $O\!\left(b^{\lceil c^*/\varepsilon \rceil}\right)$ \\[1mm]
+\end{tabular}
+\end{center}
+\end{minipage}
+\renewcommand{\thefootnote}{}
+\footnotetext{Assumptions: $b < \infty$}
+\end{frame}
+
+\ifbeamerplus
+\begin{frame}
+\end{frame}
+\fi
+
+
+\begin{frame}
+  To make the algorithm more efficient, we can employ cycle-checking: \\~\\
+  \begin{minipage}{0.5\textwidth}
+    \centering
+    \highlight{\textbf{intra-path}} \\[2mm]
+    \graytext{prevents revisiting vertices \\ within the same path}
+    \\[1em]
+    \scalebox{0.5}{
+      \begin{tikzpicture}[
+          auto,
+          node distance = 2cm,
+          very thick % line style
+        ]
+
+% --- level 1 ---
+\imgnodefulltikz[defaultnode]{empty}{0}{0}{jungle1}{images/cave.png}{0.18};
+
+% --- level 2 ---
+\imgnodefulltikz[defaultnode]{empty}{-4}{-2}{desert1}{images/desert.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{0}{-2}{swamp1}{images/swamp.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{4}{-2}{tundra1}{images/jungle.png}{0.18};
+
+% --- level 3 ---
+\imgnodefulltikz[defaultnode]{empty}{-5}{-4}{jungle2}{images/cave.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{-3}{-4}{swamp2}{images/swamp.png}{0.18};
+
+\imgnodefulltikz[defaultnode]{empty}{-1}{-4}{tundra2}{images/savannah.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{1}{-4}{savanna1}{images/jungle.png}{0.18};
+
+\imgnodefulltikz[defaultnode]{empty}{3}{-4}{jungle4}{images/cave.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{5}{-4}{savanna2}{images/savannah.png}{0.18};
+
+% --- edges from jungle1 ---
+\draw[->] (jungle1) edge node {$2$} (desert1);
+\draw[->] (jungle1) edge node {$4$} (swamp1);
+\draw[->] (jungle1) edge node {$6$} (tundra1);
+
+% --- edges from desert1 ---
+\draw[->] (desert1) edge node {$2$} (jungle2);
+\draw[->] (desert1) edge node {$1$} (swamp2);
+
+% --- edges from swamp1 ---
+\draw[->] (swamp1) edge node[right] {$3$} (tundra2);
+\draw[->] (swamp1) edge node {$1$} (savanna1);
+
+% --- edges from tundra1 ---
+\draw[->] (tundra1) edge node {$6$} (jungle4);
+\draw[->] (tundra1) edge node {$2$} (savanna2);
+
+% --- continuation ---
+\node at (0,-4.5) {$\vdots$};
+
+      \end{tikzpicture}
+    }
+  \end{minipage}%
+  \begin{minipage}{0.5\textwidth}
+    \centering
+    \highlight{\textbf{inter-path}} \\[2mm]
+    \graytext{prevents revising vertices \\ across different paths}
+    \\[1em]
+    \scalebox{0.5}{
+      \begin{tikzpicture}[
+          auto,
+          node distance = 2cm,
+          very thick % line style
+        ]
+
+% --- level 1 ---
+\imgnodefulltikz[defaultnode]{empty}{0}{0}{jungle1}{images/cave.png}{0.18};
+
+% --- level 2 ---
+\imgnodefulltikz[defaultnode]{empty}{-4}{-2}{desert1}{images/desert.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{0}{-2}{swamp1}{images/swamp.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{4}{-2}{tundra1}{images/jungle.png}{0.18};
+
+% --- level 3 ---
+\imgnodefulltikz[defaultnode]{empty}{-5}{-4}{jungle2}{images/cave.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{-3}{-4}{swamp2}{images/swamp.png}{0.18};
+
+\imgnodefulltikz[defaultnode]{empty}{-1}{-4}{tundra2}{images/savannah.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{1}{-4}{savanna1}{images/jungle.png}{0.18};
+
+\imgnodefulltikz[defaultnode]{empty}{3}{-4}{jungle4}{images/cave.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{5}{-4}{savanna2}{images/savannah.png}{0.18};
+
+% --- edges from jungle1 ---
+\draw[->] (jungle1) edge node {$2$} (desert1);
+\draw[->] (jungle1) edge node {$4$} (swamp1);
+\draw[->] (jungle1) edge node {$6$} (tundra1);
+
+% --- edges from desert1 ---
+\draw[->] (desert1) edge node {$2$} (jungle2);
+\draw[->] (desert1) edge node {$1$} (swamp2);
+
+% --- edges from swamp1 ---
+\draw[->] (swamp1) edge node[right] {$3$} (tundra2);
+\draw[->] (swamp1) edge node {$1$} (savanna1);
+
+% --- edges from tundra1 ---
+\draw[->] (tundra1) edge node {$6$} (jungle4);
+\draw[->] (tundra1) edge node {$2$} (savanna2);
+
+% --- continuation ---
+\node at (0,-4.5) {$\vdots$};
+
+\end{tikzpicture}
+}
+\end{minipage}
+
+\end{frame}
+
+\begin{frame}
+  These cycle-checks can happen at explore-time or export-time. \\~\\
+  \begin{minipage}{0.5\textwidth}
+    \centering
+    \highlight{\textbf{explore-time}} \\[2mm]
+    \graytext{add a path to the closed set when \\ it is removed from the open queue}
+  \end{minipage}%
+  \begin{minipage}{0.5\textwidth}
+    \centering
+    \highlight{\textbf{export-time}} \\[2mm]
+    \graytext{add a path to the closed set when \\ it is added to the open queue}
+  \end{minipage}
+\end{frame}
+
+\begin{frame}
+\begin{minipage}{0.33\textwidth}
+\centering
+\highlight{\textbf{breadth-first search}} \\
+\graytext{remove paths in increasing\\[-1mm]order of length}
+\begin{center}
+\begin{tabular}{@{} c | c @{} }
+\toprule
+\highlight{\textbf{property}}     &           \\[1mm]\hline\\[-2mm]
+\multirow{1}{*}{halting}          & \ding{51} \\[1mm]
+\multirow{1}{*}{complete}         & \ding{51} \\[1mm]
+\multirow{1}{*}{optimal}          & \ding{55} \\[1mm]
+\multirow{1}{*}{time}  & $O(b^{d^*+1})$  \\[1mm]
+\multirow{1}{*}{space} & $O(b^{d^*+1})$  \\[1mm]
+\end{tabular}
+\end{center}
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+\centering
+\highlight{\textbf{depth-first search}} \\
+\graytext{remove paths in decreasing\\[-1mm]order of depth}
+\begin{center}
+\begin{tabular}{@{} c | c @{} }
+\toprule
+\highlight{\textbf{property}}     &           \\[1mm]\hline\\[-2mm]
+\multirow{1}{*}{halting}          & \ding{51} \\[1mm]
+\multirow{1}{*}{complete}         & \ding{51} \\[1mm]
+\multirow{1}{*}{optimal}          & \ding{55} \\[1mm]
+\multirow{1}{*}{time}             & $O(b^{d})$  \\[1mm]
+\multirow{1}{*}{space}            & $O(bd)$   \\[1mm]
+\end{tabular}
+\end{center}
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+\centering
+\highlight{\textbf{cheapest-first search}} \\
+\graytext{remove paths in increasing\\[-1mm]order of total cost}
+\begin{center}
+\begin{tabular}{@{} c | c @{} }
+\toprule
+\highlight{\textbf{property}}     &           \\[1mm]\hline\\[-2mm]
+\multirow{1}{*}{halting}          & \ding{51} \\[1mm]
+\multirow{1}{*}{complete}         & \ding{51} \\[1mm]
+\multirow{1}{*}{optimal}          & \ding{51} \\[1mm]
+\multirow{1}{*}{time}             & $O\!\left(b^{\lceil c^*/\varepsilon \rceil}\right)$ \\[1mm]
+\multirow{1}{*}{space}            & $O\!\left(b^{\lceil c^*/\varepsilon \rceil}\right)$ \\[1mm]
+\end{tabular}
+\end{center}
+\end{minipage}
+\renewcommand{\thefootnote}{}
+\footnotetext{Assumptions: $b < \infty$, with cycle checking (any kind)}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\highlight{\textbf{iterative-deepening}} \\
+\graytext{search to a fixed depth \\[-1mm] increase the depth each iteration}
+\end{center}
+\begin{figure}
+    \centering
+
+    \scalebox{0.8}{
+      \begin{tikzpicture}[
+          auto,
+          node distance = 2cm,
+          very thick % line style
+        ]
+
+% --- level 1 ---
+\imgnodefulltikz[defaultnode]{empty}{0}{0}{jungle1}{images/cave.png}{0.18};
+
+% --- level 2 ---
+\imgnodefulltikz[defaultnode]{empty}{-4}{-2}{desert1}{images/desert.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{0}{-2}{swamp1}{images/swamp.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{4}{-2}{tundra1}{images/jungle.png}{0.18};
+
+% --- level 3 ---
+\imgnodefulltikz[defaultnode]{empty}{-5}{-4}{jungle2}{images/cave.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{-3}{-4}{swamp2}{images/swamp.png}{0.18};
+
+\imgnodefulltikz[defaultnode]{empty}{-1}{-4}{tundra2}{images/savannah.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{1}{-4}{savanna1}{images/jungle.png}{0.18};
+
+\imgnodefulltikz[defaultnode]{empty}{3}{-4}{jungle4}{images/cave.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{5}{-4}{savanna2}{images/savannah.png}{0.18};
+
+% --- edges from jungle1 ---
+\draw[->] (jungle1) edge node {$2$} (desert1);
+\draw[->] (jungle1) edge node {$4$} (swamp1);
+\draw[->] (jungle1) edge node {$6$} (tundra1);
+
+% --- edges from desert1 ---
+\draw[->] (desert1) edge node {$2$} (jungle2);
+\draw[->] (desert1) edge node {$1$} (swamp2);
+
+% --- edges from swamp1 ---
+\draw[->] (swamp1) edge node[right] {$3$} (tundra2);
+\draw[->] (swamp1) edge node {$1$} (savanna1);
+
+% --- edges from tundra1 ---
+\draw[->] (tundra1) edge node {$6$} (jungle4);
+\draw[->] (tundra1) edge node {$2$} (savanna2);
+
+% --- continuation ---
+\node at (0,-4.5) {$\vdots$};
+
+\draw[thick, ->] (5.75,0) node[above] {\scalebox{1.25}{\graytext{depth limit}}} -- (5.75,-4.75);
+
+\draw[thick, dashed] (-5.65,-1) -- (5.85,-1) node[right] {\scalebox{1.25}{\graytext{0}}};
+\draw[thick, dashed] (-5.65,-3) -- (5.85,-3) node[right] {\scalebox{1.25}{\graytext{1}}};
+\draw[thick, dashed] (-5.65,-5) -- (5.85,-5) node[right] {\scalebox{1.25}{\graytext{2}}};
+\end{tikzpicture}}
+\end{figure}
+\begin{center}
+\graytext{the depth is usually increased by 1}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\highlight{\textbf{iterative-inflating}} \\
+\graytext{search to a fixed cost \\[-1mm] increase the cost each iteration}
+\end{center}
+\begin{figure}
+    \centering
+
+    \scalebox{0.8}{
+      \begin{tikzpicture}[
+          auto,
+          node distance = 2cm,
+          very thick % line style
+        ]
+
+% --- level 1 ---
+\imgnodefulltikz[defaultnode]{empty}{0}{0}{jungle1}{images/cave.png}{0.18};
+
+% --- level 2 ---
+\imgnodefulltikz[defaultnode]{empty}{-4}{-2}{desert1}{images/desert.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{0}{-2}{swamp1}{images/swamp.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{4}{-2}{tundra1}{images/jungle.png}{0.18};
+
+% --- level 3 ---
+\imgnodefulltikz[defaultnode]{empty}{-5}{-4}{jungle2}{images/cave.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{-3}{-4}{swamp2}{images/swamp.png}{0.18};
+
+\imgnodefulltikz[defaultnode]{empty}{-1}{-4}{tundra2}{images/savannah.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{1}{-4}{savanna1}{images/jungle.png}{0.18};
+
+\imgnodefulltikz[defaultnode]{empty}{3}{-4}{jungle4}{images/cave.png}{0.18};
+\imgnodefulltikz[defaultnode]{empty}{5}{-4}{savanna2}{images/savannah.png}{0.18};
+
+% --- edges from jungle1 ---
+\draw[->] (jungle1) edge node {$2$} (desert1);
+\draw[->] (jungle1) edge node {$4$} (swamp1);
+\draw[->] (jungle1) edge node {$6$} (tundra1);
+
+% --- edges from desert1 ---
+\draw[->] (desert1) edge node {$2$} (jungle2);
+\draw[->] (desert1) edge node {$1$} (swamp2);
+
+% --- edges from swamp1 ---
+\draw[->] (swamp1) edge node[right] {$3$} (tundra2);
+\draw[->] (swamp1) edge node {$1$} (savanna1);
+
+% --- edges from tundra1 ---
+\draw[->] (tundra1) edge node {$6$} (jungle4);
+\draw[->] (tundra1) edge node {$2$} (savanna2);
+
+% --- continuation ---
+\node at (0,-4.5) {$\vdots$};
+
+\draw[thick, ->] (5.75,0) node[above] {\scalebox{1.25}{\graytext{cost limit}}} -- (5.75,-4.75);
+
+\draw[thick, dashed] (-5.65,-1) node[left] {\scalebox{1.25}{\graytext{1}}} -- (5.85,-1);
+\draw[thick, dashed, smooth] (-5.65,-3) node[left] {\scalebox{1.25}{\graytext{2}}} -- (-3,-3) -- (-3,-1) -- (5.85,-1);
+\draw[thick, dashed] (-5.65,-3) -- (-3.95, -3) -- (-3.95, -5) -- node[midway, below] {\scalebox{1.25}{\graytext{3}}} (-1.85, -5) -- (-1.85, -1) -- (5.85,-1);
+\end{tikzpicture}}
+\end{figure}
+\begin{center}
+\graytext{the cost is usually increased to that of the cheapest pruned path}
+\end{center}
+    
+\end{frame}
+
+\begin{frame}{Using Heuristics}
+\begin{center}
+\Large \highlight{\textbf{using heuristics}}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\imgnodetext{images/caveman.png}{0.018} may already have some intuition about which way is closer to  \includegraphics[align=c, scale=0.016]{images/savannah.png}.
+
+    \begin{figure}
+    \centering
+    \begin{tikzpicture}[thick]
+    
+    \imgnodefulltikz[defaultnode]{empty}{0}{0}{jungle}{images/cave.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{3}{2}{desert}{images/desert.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{3}{0}{swamp}{images/swamp.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{3}{-2}{savannah}{images/jungle.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{6}{0}{cave}{images/savannah.png}{0.09};
+
+    \node at (-1,0) {\graytext{cave}};
+    \node at (3,2.75) {\graytext{desert}};
+    \node at (3,-2.75) {\graytext{jungle}};
+    \node at (6,0.75) {\graytext{savanna}};
+    \node at (2,0.5) {\graytext{swamp}};
+
+    \draw[->] (jungle) edge node[below] {$4$} (swamp);
+    \draw (jungle) edge[bend left] node[above] {$2$} (desert);
+    \draw (jungle) edge[bend right] node[below] {$6$} (savannah);
+
+    \draw[->] (desert) edge node[right] {$1$} (swamp);
+    \draw[->] (swamp) edge node[right] {$3$} (savannah);
+
+    \draw[->] (savannah) edge[bend right] node[below right] {$1$} (cave);
+    \draw[->] (swamp) edge node[above] {$2$} (cave);
+    
+    \end{tikzpicture} 
+    \end{figure}
+    \begin{center}
+        \graytext{generally \imgnodetext{images/desert.png}{0.0125} is usually closer to \imgnodetext{images/savannah.png}{0.0125} than \imgnodetext{images/jungle.png}{0.0125}}
+    \end{center}
+    
+\end{frame}
+
+\begin{frame}{Informed Search Algorithms}
+We want to somehow explore these more ``promising'' paths first.
+\\~\\
+For each state, $s$, we can maintain an estimated cost to $\mathcal{G}$, using a function, $h: \mathcal{S} \rightarrow \mathbb{R}_{+}$.
+\\~\\
+We then define an estimated total cost function, $\tilde{c}$, as follows:
+\begin{figure}
+    \centering
+    \begin{tikzpicture}
+        \node[text width=3cm, align=center] at (0,0) {\highlight{\textbf{estimated}}\\\highlight{\textbf{total cost}}};
+        \node at (0,-1) {$\tilde{c}(p)$};
+        \node[text width=3cm, align=center] at (3.5,0) {\highlight{\textbf{current cost}}};
+        \node at (3.5,-1) {$c(p)$};
+        \node[text width=3cm, align=center] at (7,0) {\highlight{\textbf{estimated}}\\\highlight{\textbf{future cost}}};
+        \node at (7,-1) {$h(p)$};
+
+        \node at (1.75,-1) {$=$};
+        \node at (5,-1) {$+$};
+
+        \node[text width = 3cm, align = center] at (0,-2) {\graytext{estimated total cost from $S^{(0)}$ to $\mathcal{G}$ along $p$}};
+        \node[text width = 3cm, align = center] at (3.5,-2) {\graytext{current cost from $S^{(0)}$ to $\textsf{dst}(p)$ along $p$}};
+        \node[text width = 3cm, align = center] at (7,-2) {\graytext{estimated future cost from $\textsf{dst}(p)$ to $\mathcal{G}^\dagger$}};
+    \end{tikzpicture}
+\end{figure}
+\renewcommand{\thefootnote}{$\dagger$}
+\footnotetext{In a slight abuse of notation, we use $h(p)$ to mean $h(\textsf{dst}(p))$.}
+\end{frame}
+
+\begin{frame}
+\imgnodetext{images/caveman.png}{0.018} may already have some intuition about which way is closer to  \imgnodetext{images/savannah.png}{0.0125} .
+
+    \begin{figure}
+    \centering
+    \begin{tikzpicture}[thick]
+    
+    \imgnodefulltikz[defaultnode]{empty}{0}{0}{jungle}{images/cave.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{3}{2}{desert}{images/desert.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{3}{0}{swamp}{images/swamp.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{3}{-2}{savannah}{images/jungle.png}{0.09};
+    \imgnodefulltikz[defaultnode]{empty}{6}{0}{cave}{images/savannah.png}{0.09};
+
+    \node at (-1,0) {\graytext{(3)}};
+    \node at (3,2.75) {\graytext{(2)}};
+    \node at (3,-2.75) {\graytext{(1)}};
+    \node at (6,0.75) {\graytext{(0)}};
+    \node at (2,0.5) {\graytext{(1)}};
+
+    \draw[->] (jungle) edge node[below] {$4$} (swamp);
+    \draw (jungle) edge[bend left] node[above] {$2$} (desert);
+    \draw (jungle) edge[bend right] node[below] {$6$} (savannah);
+
+    \draw[->] (desert) edge node[right] {$1$} (swamp);
+    \draw[->] (swamp) edge node[right] {$3$} (savannah);
+
+    \draw[->] (savannah) edge[bend right] node[below right] {$1$} (cave);
+    \draw[->] (swamp) edge node[above] {$2$} (cave);
+    
+    \end{tikzpicture} 
+    \end{figure}
+    \begin{center}
+        \graytext{$h$ values are shown in $(\cdot)$}
+    \end{center}
+    
+\end{frame}
+
+\begin{frame}
+Heuristics may over-estimate or under-estimate relative to the actual cost:\\[8mm]
+\begin{center}
+\begin{minipage}{0.33\textwidth}
+\begin{center}
+    \highlightc{mygreen}{\textbf{ideal heuristic}} \\[4mm]
+    $h^*(p)$ \\[2mm]
+    \graytext{actual cost from \\[-1mm] $\text{dst}(p)$ to $\mathcal{G}$ \\[-1mm]\;}
+\end{center}
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+\begin{center}
+    \highlightc{myred}{\textbf{over-estimate}} \\[4mm]
+    $h(p) > h^*(p)$ \\[2mm]
+    \graytext{estimate is greater than\\[-1mm] actual cost from \\[-1mm] $\text{dst}(p)$ to $\mathcal{G}$}
+\end{center}
+\end{minipage}%
+\begin{minipage}{0.33\textwidth}
+\begin{center}
+    \highlightc{myred}{\textbf{under-estimate}} \\[4mm]
+    $h(p) < h^*(p)$ \\[2mm]
+    \graytext{estimate is less than\\[-1mm] actual cost from\\[-1mm] $\text{dst}(p)$ to $\mathcal{G}$}
+\end{center}
+\end{minipage}
+\end{center}
+\\~\\
+It is always better for a heuristic to under-estimate (otherwise, we may find a sub-optimal path to the goal).
+\end{frame}
+
+\begin{frame}
+\begin{defboxtop}
+A heuristic, $h(\cdot)$, is said to be \highlight{\text{\textbf{admissible}}} if
+\[h(s) \leq h^*(s)\vspace{-4mm}\]
+for all $s \in \mathcal{S}$.
+\\~\\
+Admissible heuristics never over-estimate the overall cost, but may still over-estimate transition costs.
+\\~\\
+A heuristic, $h(\cdot)$, is said to be \highlight{\text{\textbf{consistent}}} if
+\[\underbrace{h(s) - h\left(\tau(s,a)\right)}_{\substack{\text{estimated cost of} \\ \text{the transition} (s,a,\tau(s,a))}} \leq \underbrace{c(s,a,\tau(s,a))}_{\substack{\text{true cost of}\\\text{the transition, } (s,a,\tau(s,a))}}\]
+for all $s \in \mathcal{S}$, and $a \in \mathcal{A}(s)$, and $h(s) = 0$ for $s \in \mathcal{G}$.
+\\~\\
+Consistent heuristics never over-estimate transition costs.
+\end{defboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{defboxbot}
+If $h_1$ and $h_2$ are admissible, then:
+\begin{itemize}
+\item $h_1$ \highlight{\textbf{strongly dominates}} $h_2$ if for all $s \in \mathcal{S} \setminus \mathcal{G}$:
+\[h_1(s) > h_2(s)\]
+\item $h_1$ \highlight{\textbf{weakly dominates}} $h_2$ if for all $s \in \mathcal{S}$:
+\[h_1(s) \geq h_2(s)\]
+and for some $s \in \mathcal{S}$:\vspace{-4mm}
+\[h_1(s) > h_2(s)\]
+\end{itemize}
+Heuristics that dominate are admissible but closer to the actual cost.
+\end{defboxbot}
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+If a heuristic, $h(\cdot)$, is consistent, then it is also admissible.
+\end{thmbox}
+\begin{thmbox}
+    If $\lbrace h_k(\cdot) \rbrace_{k}$ are admissible (resp. consistent), then $\max_{k}\left\lbrace h_k\right\rbrace(\cdot)$ is also admissible (resp. consistent) and weakly dominates.
+\end{thmbox}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\highlight{\textbf{a$^*$-search}} \\
+\graytext{use $\tilde{c} = c + h$} \\~\\
+\begin{tabular}{@{} c | c @{} }
+\toprule
+\highlight{\textbf{property}}     &           \\[1mm]\hline\\[-2mm]
+\multirow{1}{*}{halting}          & \ding{51} \\[1mm]
+\multirow{1}{*}{complete}         & \ding{51} \\[1mm]
+\multirow{1}{*}{optimal}          & \ding{51} \\[1mm]
+\multirow{1}{*}{time}             & $O\!\left(b^{\lceil c^*/\varepsilon \rceil}\right)$ \\[1mm]
+\multirow{1}{*}{space}            & $O\!\left(b^{\lceil c^*/\varepsilon \rceil}\right)$ \\[1mm]
+\end{tabular}
+\end{center}
+\renewcommand{\thefootnote}{}
+\footnotetext{Assumptions: $b < \infty$, $h$ is admissible, with intra-path cycle checking}
+\end{frame}
+
+\begin{frame}
+\end{frame}
+
+
+\begin{frame}
+\begin{center}
+   \Large \highlight{\textbf{anytime algorithms}}
+\end{center}
+\end{frame}
+
+\begin{frame}
+Now suppose \includegraphics[align=c,scale=0.02]{images/caveman.png} is being chased by \includegraphics[align=c, scale=0.02]{images/lion.png}, and so must make a decision before he catches up.  \\
+\begin{center}
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlight{\textbf{regular algorithm}}\\
+\graytext{all or nothing} \\
+\begin{figure}
+\includegraphics[width=3cm]{images/anytime_lion_die.png}\\
+\end{figure}
+\graytext{returns optimal solution by timeout}\\\graytext{otherwise no solution}
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlight{\textbf{anytime algorithm}}\\
+\graytext{best so far} \\
+\begin{figure}
+\includegraphics[width=3cm]{images/anytime_lion_live.png}
+\end{figure}
+\graytext{returns current best solution by timeout}\\\graytext{may not be optimal}
+\end{minipage}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\highlight{\textbf{anytime weighted a$^*$-search}} \\
+\graytext{use $\tilde{c} = wc + (1-w)h$}\\
+\graytext{start with $w = 0$, increasing toward $w = 1$ as time permits} \\~\\
+\begin{tabular}{@{} c | c @{} }
+\toprule
+\highlight{\textbf{property}}     &           \\[1mm]\hline\\[-2mm]
+\multirow{1}{*}{halting}          & \ding{51} \\[1mm]
+\multirow{1}{*}{complete}         & \ding{51} \\[1mm]
+\multirow{1}{*}{optimal}          & \ding{51} \\[1mm]
+\multirow{1}{*}{time}             & $O\!\left(b^{\lceil c^*/\varepsilon \rceil}\right)$ \\[1mm]
+\multirow{1}{*}{space}            & $O\!\left(b^{\lceil c^*/\varepsilon \rceil}\right)$ \\[1mm]
+\end{tabular}
+\end{center}
+\renewcommand{\thefootnote}{}
+\footnotetext{Assumptions: $b < \infty$, $h$ is admissible, with intra-path cycle checking}
+\end{frame}
+
+
+
+\begin{frame}{Designing Heuristics (via Problem Relaxation)}
+\begin{center}
+\Large\highlight{\textbf{designing heuristics}} \\[1mm]
+\normalsize\color{gray} (via problem relaxation)
+\end{center}
+\end{frame}
+
+\begin{frame}{Formulating a Search Problem}{Example}
+\vspace{2mm}
+Along the way, \includegraphics[align=c,scale=0.02]{images/caveman.png} must cross a river (from the near side to the far side).
+\vspace{-3mm}
+\begin{figure}
+    \centering
+\begin{tikzpicture}
+\begin{scope}
+\clip (0,0) rectangle (5,5);
+\node[scale=0.2] at (2.5,2.4) {\includegraphics{images/land.png}};
+\end{scope}
+\node at (2.5,5.4) {\graytext{far side}};
+\node at (2.5,-0.5) {\graytext{near side}};
+\draw[step=1cm, gray, semithick, opacity=0.5] (0,0) grid (5,5);
+
+\node at (1.5,0.4) {\includegraphics[scale=0.02]{images/caveman.png}};
+\end{tikzpicture}
+\end{figure}
+\vspace{-5mm}
+\begin{center}
+    \graytext{each cell represents a location\\ the river is too dangerous to swim through}
+\end{center}
+\end{frame}
+
+\begin{frame}{Formulating a Search Problem}{Example}
+\vspace{2mm}
+We can model \includegraphics[align=c,scale=0.02]{images/caveman.png}'s situation as a search problem.
+\vspace{-3mm}
+\begin{figure}
+    \centering
+\begin{tikzpicture}
+\tikzstyle{every state}=[
+draw = black,
+semithick,
+fill = white,
+minimum size = 6mm,
+inner sep = 0.4mm,
+]
+
+\begin{scope}
+\clip (0,0) rectangle (5,5);
+\node[scale=0.2, opacity=0.35] at (2.5,2.4) {\includegraphics{images/land.png}};
+\end{scope}
+\node at (2.5,5.4) {\graytext{far side}};
+\node at (2.5,-0.5) {\graytext{near side}};
+\draw[step=1cm, gray, semithick, opacity=0.5] (0,0) grid (5,5);
+\draw[step=1cm, black, thick, rounded corners=10, dashed] (0,4) rectangle (2,5);
+\node[fill=white] at (1,5) {$\mathcal{G}$};
+
+
+\begin{scope}[xshift=0.5cm, yshift=5mm]
+\draw (0,0) -- (4,0);
+\draw (0,1) -- (1,1);
+\draw (0,2) -- (1,2);
+
+\draw (3,1) -- (4,1);
+\draw (3,2) -- (4,2);
+\draw (3,3) -- (4,3);
+
+\draw (0,4) -- (4,4);
+
+\draw (4,0) -- (4,4);
+\draw (3,0) -- (3,4);
+
+\draw (1,0) -- (1,2);
+\draw (0,0) -- (0,2);
+
+\node[state, fill=gray1] (00) at (0,0) {};
+\node[state, fill=green1] (01) at (0,1) {};
+\node[state, fill=green1] (02) at (0,2) {};
+\node[state, fill=blue1] (03) at (0,3) {};
+\node[state, fill=green1] (04) at (0,4) {};
+
+\node[state, fill=gray1] (10) at (1,0) {$S^{(0)}$};
+\node[state, fill=green1] (11) at (1,1) {};
+\node[state, fill=green1] (12) at (1,2) {};
+\node[state, fill=blue1] (13) at (1,3) {};
+\node[state, fill=green1] (14) at (1,4) {};
+
+\node[state, fill=green1] (20) at (2,0) {};
+\node[state, fill=blue1] (21) at (2,1) {};
+\node[state, fill=blue1] (22) at (2,2) {};
+\node[state, fill=blue1] (23) at (2,3) {};
+\node[state, fill=green1] (24) at (2,4) {};
+
+\node[state, fill=green1] (30) at (3,0) {};
+\node[state, fill=green2] (31) at (3,1) {};
+\node[state, fill=green2] (32) at (3,2) {};
+\node[state, fill=green1] (33) at (3,3) {};
+\node[state, fill=green1] (34) at (3,4) {};
+
+\node[state, fill=green1] (40) at (4,0) {};
+\node[state, fill=green1] (41) at (4,1) {};
+\node[state, fill=green1] (42) at (4,2) {};
+\node[state, fill=green1] (43) at (4,3) {};
+\node[state, fill=gray1] (44) at (4,4) {};
+
+\end{scope}
+
+\end{tikzpicture}
+\end{figure}
+\vspace{-5mm}
+\begin{center}
+    \graytext{each cell is a state with bi-directional edges connecting it to all adjacent cells; \\ edge weights are the same for all transitions}
+\end{center}
+\end{frame}
+
+
+\begin{frame}{Formulating a Search Problem}{Example}
+\vspace{2mm}
+We can relax the problem by assuming \includegraphics[align=c,scale=0.02]{images/caveman.png} \textit{can} swim across the river.
+\vspace{-3mm}
+\begin{figure}
+    \centering
+\begin{tikzpicture}
+\tikzstyle{every state}=[
+draw = black,
+semithick,
+fill = white,
+minimum size = 6mm,
+inner sep = 0.4mm,
+]
+
+\begin{scope}
+\clip (0,0) rectangle (5,5);
+\node[scale=0.2, opacity=0.35] at (2.5,2.4) {\includegraphics{images/land.png}};
+\end{scope}
+\node at (2.5,5.4) {\graytext{far side}};
+\node at (2.5,-0.5) {\graytext{near side}};
+\draw[step=1cm, gray, semithick, opacity=0.5] (0,0) grid (5,5);
+\draw[step=1cm, black, thick, rounded corners=10, dashed] (0,4) rectangle (2,5);
+\node[fill=white] at (1,5) {$\mathcal{G}$};
+
+
+\begin{scope}[xshift=0.5cm, yshift=5mm]
+\draw (0,0) -- (4,0);
+\draw (0,1) -- (4,1);
+\draw (0,2) -- (4,2);
+\draw (0,3) -- (4,3);
+\draw (0,4) -- (4,4);
+
+\draw (0,0) -- (0,4);
+\draw (1,0) -- (1,4);
+\draw (2,0) -- (2,4);
+\draw (3,0) -- (3,4);
+\draw (4,0) -- (4,4);
+
+
+\node[state, fill=gray1] (00) at (0,0) {};
+\node[state, fill=green1] (01) at (0,1) {};
+\node[state, fill=green1] (02) at (0,2) {};
+\node[state, fill=blue1] (03) at (0,3) {};
+\node[state, fill=green1] (04) at (0,4) {};
+
+\node[state, fill=gray1] (10) at (1,0) {$S^{(0)}$};
+\node[state, fill=green1] (11) at (1,1) {};
+\node[state, fill=green1] (12) at (1,2) {};
+\node[state, fill=blue1] (13) at (1,3) {};
+\node[state, fill=green1] (14) at (1,4) {};
+
+\node[state, fill=green1] (20) at (2,0) {};
+\node[state, fill=blue1] (21) at (2,1) {};
+\node[state, fill=blue1] (22) at (2,2) {};
+\node[state, fill=blue1] (23) at (2,3) {};
+\node[state, fill=green1] (24) at (2,4) {};
+
+\node[state, fill=green1] (30) at (3,0) {};
+\node[state, fill=green2] (31) at (3,1) {};
+\node[state, fill=green2] (32) at (3,2) {};
+\node[state, fill=green1] (33) at (3,3) {};
+\node[state, fill=green1] (34) at (3,4) {};
+
+\node[state, fill=green1] (40) at (4,0) {};
+\node[state, fill=green1] (41) at (4,1) {};
+\node[state, fill=green1] (42) at (4,2) {};
+\node[state, fill=green1] (43) at (4,3) {};
+\node[state, fill=gray1] (44) at (4,4) {};
+
+\end{scope}
+
+\end{tikzpicture}
+\end{figure}
+\vspace{-5mm}
+\begin{center}
+    \graytext{additional edges (with the same weight) are added;\\ the cost of the optimal solution cannot increase}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+Let $h_{\text{ori}}^*$ be the perfect heuristic for a search problem (which is hard to find), and let $h_{\text{rel}}^*$ be the perfect heuristic for a relaxed version of the problem (which is easy to find).
+\\~\\
+Then $h^*_{\text{rel}}(s) \leq h^*_{\text{ori}}(s)$ for all $s \in \mathcal{S}$, and $h^*_{\textsf{rel}}$ can be used as an admissible heuristic for the original problem.
+\end{thmbox}
+\end{frame}
+
+\begin{frame}{Appendix (Proofs)}
+\begin{center}
+    \Large \highlight{\textbf{appendix}} \\[1mm]
+    \normalsize\color{gray}(proofs)
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+The properties of breadth-first search are as described.
+\end{thmbox}
+\begin{thmboxtop}
+There are $b^l$ nodes on level $l$ of the tree. All nodes on level $l$ must be explored (and expanded) before any node on level $l+1$ is explored. \\
+\begin{figure}
+    \centering
+    \begin{tikzpicture}[
+            scale=0.4,
+            auto,
+            node distance = 2cm,
+            semithick % line style
+        ]
+
+        \tikzstyle{every state}=[
+            draw = black,
+            semithick,
+            fill = white,
+            minimum size = 3mm
+        ]
+        
+        \node[state] (A1) at (0, 0);
+        
+        \node[state] (B1) at (-4, -2);
+        \node[state] (C1) at (0, -2);
+        \node[state] (D1) at (4, -2);
+        
+        \node[state] (A2) at (-5, -4);
+        \node[state] (C2) at (-3, -4);
+        
+        \node[state] (A3) at (-1.5, -4);
+        \node[state] (B2) at (0, -4);
+        \node[state] (E1) at (1.5, -4);
+        
+        \node[state] (A4) at (3, -4);
+        \node[state, fill=gray] (E2) at (5, -4);
+        
+        \path (A1) edge (B1);
+        \path (A1) edge (C1);
+        \path (A1) edge (D1);
+        
+        \path (B1) edge (A2);
+        \path (B1) edge (C2);
+
+        \path (C1) edge (B2);
+
+        \path (C1) edge (A3);
+        \path (C1) edge (E1);
+
+        \path (D1) edge (A4);
+        \path (D1) edge (E2);
+        	
+        \node at (0,-5) {$\vdots$};
+    
+        
+            \end{tikzpicture} 
+\end{figure}
+If the solution is on level $d^*$, then in the worst-case, the algorithm will expand all (but the solution) node on level $d^*$.
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxbot}
+The total number exported nodes is:
+\[1 + b + b^2 + \dots + b^{d^*} + b^{d^*+1} = O\left(b^{d^*+1}\right)\]
+The maximum number of simultaneously open nodes is:
+\[\max\left\lbrace 1, b, b^2, \dots, b^{d^*}, (b^{d^*}-1)b \right\rbrace = O\left(b^{d^*+1}\right).\]
+This also shows that the algorithm is: (1) halting and sound if $d < \infty$, (2) always complete.
+\\~\\
+Since the algorithm explores all nodes on level $l$ before exploring any nodes on level $l+1$, it must return the shortest solution. Thus, the algorithm is optimal only if $c$ is constant.
+\end{thmboxbot}
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+    The cheapest-first search algorithm is optimal.
+\end{thmbox}
+\begin{proofbox}
+    We show that the first time the algorithm explores a path, $p$ with a given destination, it is the cheapest path to that destination.
+    \\~\\
+    Assume towards a contradiction that there is a cheaper path, $p'$. Then either:
+    \begin{enumerate}
+        \item $p'$ was on $\mathcal{O}$ with $p$ \\
+        \graytext{$p'$ should have been explored before $p$}
+        \item $p'$ is a successor of $p$\\
+        \graytext{$p$'s successors must have a cost greater than that of $p$}
+        \item $p'$ is a successor of another path $q$ also on $\mathcal{O}$ with $p$\\
+        \graytext{$q$'s cost must be no less than that of $p$, and thus the cost of its successors must be greater than that of $p$}
+    \end{enumerate}
+In either case, we get a contradiction.
+\end{proofbox}
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+If a heuristic, $h(\cdot)$, is consistent, then it is also admissible.
+\end{thmbox}
+\begin{thmboxtop}
+Pick an arbitrary origin state, $S^{(0)}$.
+\\~\\
+If there is no path to $\mathcal{G}$ from $S^{(0)}$, then $h\left(S^{(0)}\right)$ is infinite and the claim trivially holds. Otherwise, let $p = \left\langle S^{(0)}, a_1, \dots, a_n, s_n\right\rangle$ be an optimal path.
+\\~\\
+Since $s_n \in \mathcal{G}$, it follows that $h\left(s_n\right) = 0 = h^*\left(s_n\right)$.
+\\~\\
+Thus, $h\left(s_n\right) \leq h^*\left(s_n\right)$.  
+\end{thmboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{thmboxbot}
+Assume $h\left(s_{l+1}\right) \leq h^*\left(s_{l+1}\right)$ for some $l$.
+\\~\\
+Then, $h\left(s_l\right) \leq h^*\left(s_l\right)$:
+\begin{align*}
+h\left(s_l\right) &\leq c\left(a_{l+1}\right) +h\left(s_{l+1}\right)\\
+&\leq c\left(a_{l+1}\right) + h^*\left(s_{l+1}\right)\\
+&= h^*\left(s_l\right).
+\end{align*}
+Since $S^{(0)}$ was arbitrary, it follows that $h(s) \leq h^*(s)$ for all $s$.
+
+\end{thmboxbot}
+\end{frame}
+
+
+\begin{frame}
+\begin{thmbox}
+    If $\lbrace h_k(\cdot) \rbrace_{k}$ are admissible (resp. consistent), then $\max_{k}\left\lbrace h_k\right\rbrace(\cdot)$ is also admissible (resp. consistent).
+\end{thmbox}
+\begin{proofbox}
+Define $h_{\text{max}} \equiv \max_k\lbrace h_k\rbrace$. Since $h_k$ is consistent, it follows that:
+\[
+        h_k(s) - h_k(\tau(s,a)) &\leq c(s,a,\tau(s,a))
+\]
+    It follows that
+    \begin{align*}
+    h_{\text{max}}(s) &\leq \max_{k}\lbrace h_k(\tau(s,a)) + c(s,a,\tau(s,a))\rbrace \\
+    &\leq \max_{k}\lbrace h_k(\tau(s,a)) \rbrace - c(s,a,\tau(s,a)) \\
+    &= h_{\text{max}}(\tau(s,a)) - c(s,a,\tau(s,a))
+    \end{align*}
+\end{proofbox}
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+    A* search is optimal when the heuristic $h$ is admissible.
+\end{thmbox}
+\begin{proofbox}
+    We show that the first time A* explores a path $p$ to a goal node, it is the cheapest path to that goal.
+    \\~\\
+    Assume towards a contradiction that there is a cheaper path $p'$ to the goal. Then either:
+    \begin{enumerate}
+        \item $p'$ was on $\mathcal{O}$ with $p$ \\
+        \graytext{$\tilde{c}(p') = c(p')$ since $h$ is admissible and $h^*(p') = 0$ at goal. Thus $\tilde{c}(p') < c(p) = \tilde{c}(p)$, so $p'$ should have been explored before $p$}
+        \item $p'$ is a successor of $p$\\
+        \graytext{impossible since $p$ ends at a goal}
+        \item $p'$ is a successor of another path $q$ also on $\mathcal{O}$ with $p$\\
+        \graytext{$\tilde{c}(q) = c(q) + h(q) \leq c(q) + h^*(q) \leq c(p')$ by admissibility. Thus $\tilde{c}(q) < c(p) = \tilde{c}(p)$, so $q$ should have been explored before $p$}
+    \end{enumerate}
+\end{proofbox}
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+    A* with cycle checking is optimal when the heuristic $h$ is consistent.
+\end{thmbox}
+\begin{proofbox}
+Consistency ensures $\tilde{c}$ never decreases along a path. For any path $p$ with successor $p'$ under action $a$:
+    \begin{align*}
+        h(\text{dst}(p)) &\leq c(\text{dst}(p), a, \text{dst}(p')) + h(\text{dst}(p')) \quad \text{\graytext{(by consistency)}}\\
+        c(p) + h(\text{dst}(p)) &\leq c(p) + c(\text{dst}(p), a, \text{dst}(p')) + h(\text{dst}(p'))\\
+        \tilde{c}(p) &\leq \tilde{c}(p') \quad \text{\graytext{(estimated cost never decreases)}}
+    \end{align*}
+\end{proofbox}
+\end{frame}
+
+\end{document}

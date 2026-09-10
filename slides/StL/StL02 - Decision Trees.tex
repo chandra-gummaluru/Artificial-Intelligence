@@ -1,0 +1,627 @@
+\documentclass[mathserif, handout]{beamer}
+
+\usepackage{url}
+\input{includes}
+\input{tikz_figures}
+
+% title
+\title{Supervised Learning}
+\subtitle{Statistical Learning}
+\author[C. Gummaluru]{Chandra Gummaluru}
+\titlegraphic{\includegraphics[width=0.15\linewidth]{images/signature.pdf}}
+\institute[]{\url{chandra-gummaluru.github.io} }
+\date[Statistical Learning]{}
+\begin{document}
+
+% beamer
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{enumerate item}{(\arabic{enumi})}
+\setbeamertemplate{enumerate subitem}{(\alph{enumii})}
+\setbeamertemplate{enumerate subsubitem}{(\roman{enumiii})}
+
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\circ}
+\setbeamertemplate{itemize subsubitem}{-}
+\setbeamercolor{item}{fg=black!40}
+
+\setbeamercovered{transparent=10}
+
+% pgfplots
+\pgfplotsset{compat=1.7}
+
+% tikz
+\tikzset{
+   invisible/.style={opacity=0},
+   visible on/.style={alt=#1{}{invisible}},
+   alt/.code args={<#1>#2#3}{%
+      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}
+   },
+}
+\begin{frame}
+  \maketitle
+\end{frame}
+
+\begin{frame}{Learning Problems}
+\includegraphics[align=c, scale=0.022]{images/caveman.png} sees an apple and wants to determine if it is edible or not:
+\begin{figure}
+    \centering
+     \begin{tikzpicture}
+     \node at (2.5,2.5) {\includegraphics[align=c, scale=0.15]{images/crab_apple.jpg}};
+     \draw[step=1cm, black, thick, opacity=0.1] (0,0) grid (5,5);
+     \end{tikzpicture}
+\end{figure}
+\vspace{-6mm}
+\begin{center}
+    \graytext{an image of an apple}
+\end{center}
+\end{frame}
+
+\begin{frame}
+\begin{figure}
+    \centering
+    \begin{tikzpicture}
+        \node (ml) at (0,-2) {\highlight{\textbf{statistical learning}}};
+        \node[text width=3cm, align=center] (supl) at (-1.5,-5) {\highlight{\textbf{supervised}}\\\highlight{\textbf{learning}}};
+        \node[text width=3cm, align=center] (unsupl) at (1.5,-5) {\highlight{\textbf{unsupervised}}\\\highlight{\textbf{learning}}};
+
+        \node[text width=2cm, align=center] at (-1.5,-5.95) {\graytext{data is\\[-1mm]labelled}};
+        \node[text width=2cm, align=center] at (1.5,-5.95) {\graytext{data is\\[-1mm]not labelled}};
+
+        \draw[thick, gray] (ml) -- node[pos=0.5, fill=white] {\graytext{can occur through}} ($(ml)+(0,-1.5)$);
+        \draw[thick, gray, ->] ($(ml)+(0,-1.5)$) -- (supl.north);
+        \draw[thick, gray, ->] ($(ml)+(0,-1.5)$) -- (unsupl.north);
+    \end{tikzpicture}
+\end{figure}
+    
+\end{frame}
+
+\begin{frame}
+\begin{defboxtop}
+\highlight{\textbf{supervised learning}} \\
+\graytext{(statistical learning)}
+\vspace{3mm}
+\\\highlightc{myyellow!80}{\textbf{given}}:
+\begin{itemize}
+    \item an input space, $\mathcal{X}$
+    \item an output space, $\mathcal{Y}$
+    \item an optional feature space, $\mathcal{F}$, and feature mapping, $\psi: \mathcal{X} \rightarrow \mathcal{F}$
+    \item a probability distribution over $\mathcal{X}$
+    \item an unknown relationship, $f: \mathcal{X} \rightarrow \mathcal{Y}$
+    \item a data-set, $\mathcal{D}$, sampled using the probability distribution\vspace{-1mm}
+\[\mathcal{D} = \left\lbrace \left(x^{(i)}, y_i\right), x^{(i)} \in \mathcal{X}, y_i = f\left(x^{(i)}\right) \in \mathcal{Y}, i = 1, \dots, N \right\rbrace\]
+\item a set of hypotheses $\mathcal{H}$, where each hypothesis, $h: \mathcal{X} \rightarrow \mathcal{Y}$
+\end{itemize}
+\end{defboxtop}
+\end{frame}
+
+\begin{frame}
+\begin{defboxbot}
+\highlightc{myyellow!80}{\textbf{goals}}:
+\begin{itemize}
+    \item find a hypothesis, $h \in \mathcal{H}$ s.t. $h \approx f$
+\end{itemize}
+\vspace{1mm}
+\highlightc{myyellow!80}{\textbf{notation}}:
+\begin{itemize}
+    \item $\textrm{in}(\mathcal{D}) = \left\lbrace x \text{ s.t. } (x,y) \in \mathcal{D} \right\rbrace$
+    \item $\textrm{out}(\mathcal{D}) = \left\lbrace y \text{ s.t. } (x,y) \in \mathcal{D} \right\rbrace$
+\end{itemize}
+\end{defboxbot}
+\end{frame}
+
+\begin{frame}
+We can assume the input is a $W \times H$ colour image.
+\begin{figure}
+    \centering
+     \begin{tikzpicture}
+     \node at (2.5,2.5) {\includegraphics[align=c, scale=0.15]{images/crab_apple.jpg}};
+     \draw[step=1cm, black, thick, opacity=0.1] (0,0) grid (5,5);
+     \end{tikzpicture}
+\end{figure}
+\vspace{-6mm}
+\begin{center}
+    \graytext{an image of an apple}
+\end{center}
+\end{frame}
+
+\begin{frame}
+We can assume the input is a $W \times H$ colour image.
+\begin{figure}
+    \centering
+     \begin{tikzpicture}
+     \node at (2.5,2.5) {\includegraphics[align=c, scale=0.14]{images/crab_apple_pixels.png}};
+     \draw[step=0.09cm, black, thick, opacity=0.2] (0,0) grid (5,5);
+     \end{tikzpicture}
+\end{figure}
+\vspace{-6mm}
+\begin{center}
+    \graytext{an image of an apple}
+\end{center}
+\end{frame}
+
+\begin{frame}
+We can encode the input using a variety of formats:
+\begin{center}
+\begin{minipage}{0.35\textwidth}
+    \centering
+    \highlight{\textbf{rgb space}}\\
+    \graytext{uses \color{red}red\color{gray}, \color{green}green\color{gray}, and \color{blue}{blue}}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.36]{images/rgb_cube.pdf}
+    \end{figure}
+    \graytext{$\mathcal{X} = ([0,1]^3)^{W,H}$}
+\end{minipage}%
+\begin{minipage}{0.35\textwidth}
+    \centering
+    \highlight{\textbf{hsv space}}\\
+    \graytext{uses \color{red}h\color{blue}u\color{green}e\color{gray}, \color{gray}s\color{gray!60}a\color{gray!40}t\color{gray}, and \color{black}v\color{gray}a\color{gray!40}l}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.82]{images/hsv_cone.pdf}
+    \end{figure}
+    \graytext{$\mathcal{X} = ([0,1]^2 \times [0, 2\pi))^{W,H}$}
+\end{minipage}%
+\end{center}
+Depending on the problem, one representation may be more convenient.
+\end{frame}
+
+\begin{frame}
+We can also encode the output using a variety of formats:
+\begin{center}
+\begin{minipage}{0.35\textwidth}
+    \centering
+    \highlight{\textbf{binary}}\\
+    \graytext{two possible values}
+    \[\Large \big\lbrace \text{edible}, \text{inedible} \big\rbrace\]
+    \graytext{$\mathcal{Y} = \lbrace 0, 1\rbrace$}
+\end{minipage}%
+\begin{minipage}{0.35\textwidth}
+    \centering
+    \highlight{\textbf{ternary}}\\
+    \graytext{three possible values}
+    \[\Large \big\lbrace \color{lime!80!black!100}\text{raw}\color{black}, \color{red!50!black!50}\text{ripe}\color{black}, \color{brown!50!black!50}\text{rotten}\color{black} \big\rbrace\]
+    \graytext{$\mathcal{Y} = \lbrace 0, 1, 2 \rbrace$}
+\end{minipage}%
+\end{center}
+Depending on the problem, one representation may be more convenient.
+\end{frame}
+
+\begin{frame}
+It is often easier to learn from high-level features (instead of raw inputs).
+\\~\\
+We define a mapping, $\psi: \mathcal{X} \rightarrow \mathcal{F}$, between the input space, $\mathcal{X}$, and a feature space, $\mathcal{F}$:
+
+\begin{figure}
+    \centering
+\begin{tikzpicture}
+
+ \begin{scope}[scale=0.5, xshift=-4cm]
+        \clip (0,0) rectangle (5,5);
+        \node at (2.0,2.6) {\includegraphics[scale=0.24]{images/crab_apple_pixels.png}};
+        \draw[step=0.3cm, black, opacity=0.1, thick] (0,0) grid (5,5);
+\end{scope}
+
+    \node at (2,1.25) {
+        \scalebox{0.7}{\includegraphics{images/hsv_cone.pdf}}
+    };
+    \draw[very thick] (-1,1) rectangle (-0.5,0.5);
+    \draw[very thick] (-0.5,0.5) -- (2,0.05);
+    
+    \node at (5,1) {
+        \scalebox{0.27}{\includegraphics{images/fig-h_ring.pdf}}
+    };
+    \draw[very thick] (3.01,2.22) edge[->, bend left] (4.5,2);
+
+\node at (7,1) {\scalebox{-0.2}{\includegraphics{images/fig-red_green_bar.pdf}}};
+
+\draw[very thick] (5, 2.1) -- (5,2.2) -- (6.8,2);
+\draw[very thick] (6, 0.5) -- (6.75,0) -- (6.8, 0);
+\end{tikzpicture}
+\end{figure}
+\begin{center}
+    \graytext{conversion of an input (an image) to a feature (average hue)}
+\end{center}
+    
+\end{frame}
+
+\begin{frame}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+
+\begin{scope}[xscale=-1]
+\draw[step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+
+\node at (2.5,0.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1.5,1) {\includegraphics[scale=0.015]{images/fruit.png}};        
+\node at (1.5,1.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1,1) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (0.5,2) {\includegraphics[scale=0.015]{images/fruit.png}};
+
+\node at (1.5,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (2,3.5) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1.5,3) {\includegraphics[scale=0.013]{images/raw.png}};
+
+\node at (4.5,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4.5,2) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (3.5,3.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+
+\node[yscale=1.65] at (5.5,2.5) {\scalebox{0.3}{\includegraphics{images/fig-red_green_bar.pdf}}}
+
+\draw[->, thick] (5,0) -- (5,5) node[midway, left=1cm] {\rotatebox{90}{\graytext{color}}};
+\draw[<-, thick] (0,0) -- (5,0) node[midway, below] {\graytext{size}};
+\draw[fill=gray, draw=black, thick] (0, -0.4) circle (2mm);
+\draw[fill=gray, draw=black, thick] (5, -0.4) circle (1mm);
+
+\end{scope}
+\end{tikzpicture} 
+
+\end{figure}
+\begin{center}
+\graytext{$\mathcal{D}$ plotted as a function of $\mathcal{F}$}
+\end{center}
+\end{frame}
+
+\begin{frame}
+There may be more than one $f$ that is consistent with $\mathcal{D}$:
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.5\textwidth}
+\centering
+\begin{tikzpicture}
+
+\begin{scope}[xscale=-1]
+\draw[step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+\draw[thick, fill=red!20,opacity=0.5] (0,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (0,2.5) -- cycle;
+\draw[thick, fill=lime!20,opacity=0.5] (1.5,2.5) -- (2.5,2.5) -- (2.5,4) -- (2.5,4) -- (2.5,5) -- (0,5) -- (0,2.5) -- cycle;
+\draw[thick, fill=brown!20,opacity=0.5] (5,5) -- (5,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2.5,5) -- cycle ;
+
+\node at (2.5,0.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1.5,1) {\includegraphics[scale=0.015]{images/fruit.png}};        
+\node at (1.5,1.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1,1) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (0.5,2) {\includegraphics[scale=0.015]{images/fruit.png}};
+
+\node at (1.5,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (2,3.5) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1.5,3) {\includegraphics[scale=0.013]{images/raw.png}};
+
+\node at (4.5,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4.5,2) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (3.5,3.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+
+\draw[->, thick] (5,0) -- (5,5) node[midway, left] {\rotatebox{90}{\graytext{color}}};
+\draw[<-, thick] (0,0) -- (5,0) node[midway, below] {\graytext{size}};
+\end{scope}
+\end{tikzpicture}
+\vspace{-4mm}
+\begin{center}
+\graytext{the actual $f$ from which $\mathcal{D}$ was sampled}
+\end{center}
+\end{subfigure}%
+\begin{subfigure}[b]{0.5\textwidth}
+\centering
+\begin{tikzpicture}
+
+\begin{scope}[xscale=-1]
+\draw[step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+\draw[thick, fill=red!20,opacity=0.5] (0,0) -- (4,0) -- (4,1) -- (1.5,2.5) -- (0,2.5) -- cycle;
+\draw[thick, fill=lime!20,opacity=0.5] (1.5,2.5) -- (2.5,2.5) -- (2.5,4) -- (5,4) -- (5,5) -- (0,5) -- (0,2.5) -- cycle;
+\draw[thick, fill=brown!20,opacity=0.5] (5,4) -- (5,0) -- (4,0) -- (4,1) -- (1.5,2.5) -- (2.5,2.5) -- (2.5,4) -- cycle ;
+
+\node at (2.5,0.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1.5,1) {\includegraphics[scale=0.015]{images/fruit.png}};        
+\node at (1.5,1.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (1,1) {\includegraphics[scale=0.015]{images/fruit.png}};
+\node at (0.5,2) {\includegraphics[scale=0.015]{images/fruit.png}};
+
+\node at (1.5,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1,4) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (2,3.5) {\includegraphics[scale=0.013]{images/raw.png}};
+\node at (1.5,3) {\includegraphics[scale=0.013]{images/raw.png}};
+
+\node at (4.5,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (4.5,2) {\includegraphics[scale=0.011]{images/rotten.png}};
+\node at (3.5,3.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+
+\draw[->, thick] (5,0) -- (5,5) node[midway, left] {\rotatebox{90}{\graytext{color}}};
+\draw[<-, thick] (0,0) -- (5,0) node[midway, below] {\graytext{size}};
+\end{scope}
+\end{tikzpicture} 
+\vspace{-4mm}
+\begin{center}
+\graytext{another $f$ which is consistent with $\mathcal{D}$}
+\end{center}
+\end{subfigure}
+\end{figure}
+Therefore, identifying $f$ exactly and with certainty should be impossible.
+\end{frame}
+
+\begin{frame}{Theory of Learning (Supervised Learning)}
+\begin{center}
+    \Large \highlight{\textbf{theory of learning}} \\[1mm]
+    \normalsize\color{gray} (supervised learning)
+\end{center}
+\end{frame}
+
+\begin{frame}
+\onslide<1->Consider an opaque box containing \color{red!40}red \color{black} / \color{cyan!40}blue \color{black} balls:
+\onslide<2->\begin{figure}
+    \centering
+        \begin{tikzpicture}
+
+% Draw the box
+\draw[thick] (0,0) rectangle (3,3);
+
+% Draw the blue balls
+\filldraw[thick, draw=black,fill=cyan!40] (1,1) circle (0.2);
+\filldraw[thick, draw=black,fill=cyan!40] (1,2) circle (0.2);
+\filldraw[thick, draw=black,fill=cyan!40] (2,1) circle (0.2);
+\filldraw[thick, draw=black,fill=cyan!40] (2,2) circle (0.2);
+
+% Draw the green balls
+\filldraw[thick, draw=black,fill=red!40] (0.5,0.5) circle (0.2);
+\filldraw[thick, draw=black,fill=red!40] (0.5,1.5) circle (0.2);
+\filldraw[thick, draw=black,fill=red!40] (1.5,0.5) circle (0.2);
+\filldraw[thick, draw=black,fill=red!40] (1.5,1.5) circle (0.2);
+\filldraw[thick, draw=black,fill=red!40] (2.5,0.5) circle (0.2);
+\filldraw[thick, draw=black,fill=red!40] (2.5,1.5) circle (0.2);
+
+\end{tikzpicture}
+\end{figure}
+\onslide<3-> Let $\mu$ be the probability of drawing a \color{cyan!40}blue \color{black} ball (unknown).
+\end{frame}
+
+\begin{frame}
+    \onslide<1->Take $N$ independent and identically distributed (IID) samples:
+    \onslide<2->\begin{figure}
+        \centering
+        \begin{tikzpicture}
+            \filldraw[thick, draw=black,fill=red!40] (0,0) circle (0.2);
+            \filldraw[thick, draw=black,fill=red!40] (0.5,0) circle (0.2);
+            
+            \filldraw[thick, draw=black,fill=cyan!40] (1,0) circle (0.2);
+            \filldraw[thick, draw=black,fill=red!40] (1.5,0) circle (0.2);
+            
+            \filldraw[thick, draw=black,fill=cyan!40] (2,0) circle (0.2);
+            \filldraw[thick, draw=black,fill=cyan!40] (2.5,0) circle (0.2);
+            \filldraw[thick, draw=black,fill=cyan!40] (3,0) circle (0.2);
+           \filldraw[thick, draw=black,fill=cyan!40] (3.5,0) circle (0.2);
+        \end{tikzpicture}
+    \end{figure}
+    Let $\nu$ be the relative frequency of \color{cyan!40}blue \color{black} balls in the sample (known).
+\end{frame}
+
+\begin{frame}
+\begin{thmbox}
+We can bound $|\mu - \nu|$ in terms of $N$.
+\\~\\
+Let $\mu$ denote the probability of an event, and $\nu$ denote its relative frequency in a sample of size $N$. Then, for any $\varepsilon > 0$:
+\[\text{pr}\left[\left|\mu - \nu\right| \geq \varepsilon\right] \leq 2e^{-2\varepsilon^2N}\]
+We say that $\mu$ is \textit{probably approximately equal} to $\nu$ (denoted $\mu \stackrel{?}{\approx} \nu$).
+\end{thmbox}
+\end{frame}
+
+\begin{frame}
+We can compare $f$ against an arbitrary hypothesis, $h$, and split $\mathcal{X}$ (or $\mathcal{F}$) into regions where \color{cyan!80}$f = h$ \color{black} and \color{red!80}$f \neq h$ \color{black}:
+\begin{figure}
+    \centering
+    \begin{subfigure}{0.33\textwidth}
+        \scalebox{0.7}{
+        \begin{tikzpicture}
+        
+        \begin{scope}[xscale=-1]
+        \draw[step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+        \draw[thick, fill=red!20,opacity=0.5] (0,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (0,2.5) -- cycle;
+        \draw[thick, fill=lime!20,opacity=0.5] (1.5,2.5) -- (2.5,2.5) -- (2.5,4) -- (2.5,4) -- (2.5,5) -- (0,5) -- (0,2.5) -- cycle;
+        \draw[thick, fill=brown!20,opacity=0.5] (5,5) -- (5,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2.5,5) -- cycle ;
+                
+        \node at (2.5,0.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+        \node at (1.5,1) {\includegraphics[scale=0.015]{images/fruit.png}};        
+        \node at (1.5,1.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+        \node at (1,1) {\includegraphics[scale=0.015]{images/fruit.png}};
+        \node at (0.5,2) {\includegraphics[scale=0.015]{images/fruit.png}};
+
+        \node at (1.5,4) {\includegraphics[scale=0.013]{images/raw.png}};
+        \node at (1,4) {\includegraphics[scale=0.013]{images/raw.png}};
+        \node at (2,3.5) {\includegraphics[scale=0.013]{images/raw.png}};
+        \node at (1.5,3) {\includegraphics[scale=0.013]{images/raw.png}};
+        
+        \node at (4.5,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+        \node at (4,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+        \node at (4.5,2) {\includegraphics[scale=0.011]{images/rotten.png}};
+        \node at (3.5,3.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+
+        \end{scope}
+
+    \end{tikzpicture} 
+        }
+            \begin{center}
+        \graytext{the actual relationship, $f$\\[-1mm]\;}
+    \end{center}
+    \end{subfigure}%
+    \begin{subfigure}{0.33\textwidth}
+        \scalebox{0.7}{
+                 \begin{tikzpicture}
+        
+        \begin{scope}[xscale=-1]
+        \draw[step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+        \draw[thick, fill=red!20,opacity=0.5] (0,0) -- (2,0) -- (2,1) -- (2,1) -- (2,2.5) -- (0,2.5) -- cycle;
+        \draw[thick, fill=lime!20,opacity=0.5] (1.5,2.5) -- (2.5,2.5) -- (2.5,4) -- (5,4) -- (5,5) -- (0,5) -- (0,2.5) -- cycle;
+        \draw[thick, fill=brown!20,opacity=0.5] (5,4) -- (5,0) -- (2,0) -- (2,1) -- (2,1) -- (2,2.5) -- (2.5,2.5) -- (2.5,4) -- cycle ;
+                
+        \node at (2.5,0.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+        \node at (1.5,1) {\includegraphics[scale=0.015]{images/fruit.png}};        
+        \node at (1.5,1.5) {\includegraphics[scale=0.015]{images/fruit.png}};
+        \node at (1,1) {\includegraphics[scale=0.015]{images/fruit.png}};
+        \node at (0.5,2) {\includegraphics[scale=0.015]{images/fruit.png}};
+
+        \node at (1.5,4) {\includegraphics[scale=0.013]{images/raw.png}};
+        \node at (1,4) {\includegraphics[scale=0.013]{images/raw.png}};
+        \node at (2,3.5) {\includegraphics[scale=0.013]{images/raw.png}};
+        \node at (1.5,3) {\includegraphics[scale=0.013]{images/raw.png}};
+        
+        \node at (4.5,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+        \node at (4,2.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+        \node at (4.5,2) {\includegraphics[scale=0.011]{images/rotten.png}};
+        \node at (3.5,3.5) {\includegraphics[scale=0.011]{images/rotten.png}};
+        \end{scope}
+        \end{tikzpicture}}
+            \begin{center}
+        \graytext{a hypothesis, $h$\\[-1mm]\;}
+    \end{center}
+    \end{subfigure}%
+    \begin{subfigure}{0.33\textwidth}
+
+            \scalebox{0.7}{
+                 \begin{tikzpicture}
+        
+        \begin{scope}[xscale=-1]
+        \draw[thick, fill=cyan!40, opacity=0.5] (0,0) rectangle (5,5);
+        \draw[thick, fill=white] (5,5) rectangle (2.5,4);
+        \draw[thick, fill=red!40, opacity=0.5] (5,5) rectangle (2.5,4);
+        \draw[thick, fill=white] (3,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2,2.5) -- (2,0) -- cycle;
+        \draw[thick, fill=red!40, opacity=0.5] (3,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2,2.5) -- (2,0) -- cycle;
+        \draw[thick, step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+
+        \draw[thick, fill=red!40] (2.5,0.5) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (1.5,1.5) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (1,1) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (0.5,2) circle (1.5mm);
+
+        \draw[thick, fill=cyan!40] (1.5,4) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (1,4) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (2,3.5) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (1.5,3) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (4.5,2.5) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (4,2.5) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (4.5,2) circle (1.5mm);
+        \draw[thick, fill=cyan!40] (3.5,3.5) circle (1.5mm);
+        
+        
+        \end{scope}
+        \end{tikzpicture}}
+            \begin{center}
+        \graytext{regions where \\[-1mm] \color{cyan!40}$f = h$ \color{gray} and \color{red!40}$f \neq h$}
+    \end{center}
+    \end{subfigure}
+\end{figure}
+\end{frame}
+
+\begin{frame}
+We can then define two quantities, $E_{\textsf{out}}$ and $E_{\textsf{in}}$, analogous to $\mu$ and $\nu$:
+\begin{center}
+\begin{minipage}{0.4\textwidth}
+\begin{center}
+\highlight{\textbf{out-sample error}} \\
+\graytext{the error across $\mathcal{F}$}
+\begin{figure}
+\centering
+\scalebox{0.7}{
+ \begin{tikzpicture}
+
+\begin{scope}[xscale=-1]
+\draw[thick, fill=cyan!40, opacity=0.5] (0,0) rectangle (5,5);
+\draw[thick, fill=white] (5,5) rectangle (2.5,4);
+\draw[thick, fill=red!40, opacity=0.5] (5,5) rectangle (2.5,4);
+\draw[thick, fill=white] (3,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2,2.5) -- (2,0) -- cycle;
+\draw[thick, fill=red!40, opacity=0.5] (3,0) -- (4,0) -- (4,1) -- (2.5,2.5) -- (2,2.5) -- (2,0) -- cycle;
+\draw[thick, step=0.5cm, black, opacity=0.2, thick] (0,0) grid (5,5);
+
+\draw[thick, fill=red!40] (2.5,0.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1.5,1.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1,1) circle (1.5mm);
+\draw[thick, fill=cyan!40] (0.5,2) circle (1.5mm);
+
+\draw[thick, fill=cyan!40] (1.5,4) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1,4) circle (1.5mm);
+\draw[thick, fill=cyan!40] (2,3.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1.5,3) circle (1.5mm);
+\draw[thick, fill=cyan!40] (4.5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (4,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (4.5,2) circle (1.5mm);
+\draw[thick, fill=cyan!40] (3.5,3.5) circle (1.5mm);
+\end{scope}
+\end{tikzpicture}}
+\end{figure}
+\end{center}
+\end{minipage}%
+\begin{minipage}{0.6\textwidth}
+\begin{center}
+\highlight{\textbf{in-sample error}} \\
+\graytext{the error across $\mathcal{D}$}
+\begin{figure}
+\centering
+\scalebox{0.7}{
+\begin{tikzpicture}
+
+\begin{scope}[xscale=-1]
+\draw[thick, fill=cyan!40, opacity=0] (0.25,0) rectangle (5.25,5);
+
+\draw[thick, fill=red!40] (0, 2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (0.5, 2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (1.5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (2,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (2.5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (3,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (3.5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (4,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (4.5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (5,2.5) circle (1.5mm);
+\draw[thick, fill=cyan!40] (5.5,2.5) circle (1.5mm);
+
+
+\end{scope}
+\end{tikzpicture}}
+\end{figure}
+\end{center}
+\end{minipage}%
+\end{center}
+\begin{center}
+\begin{minipage}{0.4\textwidth}
+\vspace{3mm}
+\footnotesize
+\[\color{gray}E_{\text{out}} = \text{pr}\left[f \neq h\right]\]
+\end{minipage}%
+\begin{minipage}{0.6\textwidth}
+\footnotesize
+\[\color{gray} E_{\text{in}}(h) = \frac{1}{N}\sum_{i=1}^{N}\mathbbm{1}\left[y^{(i)} \neq h\left(x^{(i)}\right)\right]\]
+\end{minipage}
+\end{center}
+\end{frame}
+
+\begin{frame}
+We can then derive a (loose) upper-bound on $|E_{\textsf{out}}-E_{\textsf{in}}|$:
+\begin{align*}
+\text{pr}\left[\bigvee_{h \in \mathcal{H}}\left( |E_{\text{out}} - E_{\text{in}}(h)| > \varepsilon \right) \right] \onslide<4->{&\leq \sum_{h \in \mathcal{H}}\text{pr}\left[|E_{\textsf{out}} - E_{\textsf{in}}(h)| > \varepsilon \right] \\}
+\onslide<5-> { &\leq \sum_{h \in \mathcal{H}}2e^{-2\varepsilon^2N} \\}
+\onslide<6-> {& = 2|\mathcal{H}|e^{-2\varepsilon^2N}}
+\end{align*}
+This shows that as $N$ gets larger, $E_{\text{out}} \stackrel{?}{\approx} E_{\text{in}}(h)$; we also want $E_{\textsf{in}} \approx 0$.
+\begin{center}
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlight{\textbf{generalization}} \\
+\graytext{out-sample error\\[-1mm]reflects in-sample error}
+\vspace{-2mm}
+\[E_{\text{out}} \stackrel{?}{\approx} E_{\text{in}}(h)\]
+\graytext{requires lower $|\mathcal{H}|$}
+\end{minipage}%
+\begin{minipage}{0.5\textwidth}
+\centering
+\highlight{\textbf{discrimination}} \\
+\graytext{in-sample error\\[-1mm]is close to zero}
+\[E_{\textsf{in}}\approx 0\]
+\graytext{requires higher $|\mathcal{H}|$}
+\end{minipage}
+\end{center}
+\end{frame}
+
+\end{document}
